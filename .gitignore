@@ -124,3 +124,9 @@ CLAUDE.original.md
 .windsurf/
 .cody/
 .copilot/
+
+# Glass theme: personal settings and photos (kept local)
+glass.local.env
+assets/wallpapers/*
+!assets/wallpapers/warm_landscape.jpg
+!assets/wallpapers/warm_landscape_blur.jpg

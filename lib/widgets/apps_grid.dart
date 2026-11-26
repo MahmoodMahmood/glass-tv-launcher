@@ -20,6 +20,7 @@ import 'dart:math';
 
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/widgets/app_card.dart';
+import 'package:flauncher/glass/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -34,13 +35,18 @@ class AppsGrid extends StatelessWidget
   final List<App> applications;
 
   final bool isFirstSection;
+  /// Glass theme: force a column count (and room for the name label).
+  final int? columnsOverride;
 
   AppsGrid({
     Key? key,
     required this.category,
     required this.applications,
     this.isFirstSection = false,
+    this.columnsOverride,
   }) : super(key: key);
+
+  int get _cols => columnsOverride ?? category.columnsCount;
 
   @override
   Widget build(BuildContext context) {
@@ -55,13 +61,13 @@ class AppsGrid extends StatelessWidget
         primary: false,
         shrinkWrap: true,
         gridDelegate: _buildSliverGridDelegate(),
-        padding: EdgeInsets.all(16),
+        padding: columnsOverride != null ? const EdgeInsets.fromLTRB(7, 6, 7, 0) : EdgeInsets.all(16),
         childrenDelegate: SliverChildBuilderDelegate(
           childCount: applications.length,
           findChildIndexCallback: _findChildIndex,
           (context, index) {
-            final isFirstInRow = index % category.columnsCount == 0;
-            final isLastInRow = index % category.columnsCount == category.columnsCount - 1 || index == applications.length - 1;
+            final isFirstInRow = index % _cols == 0;
+            final isLastInRow = index % _cols == _cols - 1 || index == applications.length - 1;
 
             return AppCard(
               key: ValueKey<String>(applications[index].packageName),
@@ -69,7 +75,7 @@ class AppsGrid extends StatelessWidget
               category: category,
               application: applications[index],
               autofocus: index == 0,
-              handleUpNavigationToSettings: isFirstSection && index < category.columnsCount,
+              handleUpNavigationToSettings: isFirstSection && index < _cols,
               isFirstInRow: isFirstInRow,
               isLastInRow: isLastInRow,
               onMove: (direction) => _onMove(context, direction, applications[index]),
@@ -89,6 +95,13 @@ class AppsGrid extends StatelessWidget
               (service.showCategoryTitles, service.showCategoryAppCount),
           builder: (context, settings, _) {
             final (showCategoriesTitle, showCategoryAppCount) = settings;
+            if (showCategoriesTitle && context.read<SettingsService>().themes == Glass.themeId) {
+              return Padding(
+                padding: const EdgeInsets.only(left: 10, bottom: 2),
+                child: Text(category.name.toUpperCase(),
+                    style: Glass.labelStyle.copyWith(shadows: Glass.textShadow)),
+              );
+            }
             if (showCategoriesTitle) {
               return Padding(
                 padding: const EdgeInsets.only(left: 16, bottom: 8),
@@ -133,14 +146,14 @@ class AppsGrid extends StatelessWidget
     final index = applications.indexOf(movingApp);
     if (index == -1) return;
 
-    final currentRow = (index / category.columnsCount).floor();
-    final totalRows = ((applications.length - 1) / category.columnsCount).floor();
+    final currentRow = (index / _cols).floor();
+    final totalRows = ((applications.length - 1) / _cols).floor();
 
     int? newIndex;
     switch (direction) {
       case AxisDirection.up:
         if (currentRow > 0) {
-          newIndex = index - category.columnsCount;
+          newIndex = index - _cols;
         }
         // At top boundary - do nothing
         break;
@@ -151,7 +164,7 @@ class AppsGrid extends StatelessWidget
         break;
       case AxisDirection.down:
         if (currentRow < totalRows) {
-          newIndex = min(index + category.columnsCount, applications.length - 1);
+          newIndex = min(index + _cols, applications.length - 1);
         }
         // At bottom boundary - do nothing
         break;
@@ -179,9 +192,9 @@ class AppsGrid extends StatelessWidget
   }
 
   SliverGridDelegate _buildSliverGridDelegate() => SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: category.columnsCount,
-        childAspectRatio: 16 / 9,
-        mainAxisSpacing: 16,
+        crossAxisCount: _cols,
+        childAspectRatio: columnsOverride != null ? 1.38 : 16 / 9,
+        mainAxisSpacing: columnsOverride != null ? 6 : 16,
         crossAxisSpacing: 16,
       );
 

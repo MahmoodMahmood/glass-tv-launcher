@@ -1,127 +1,63 @@
-# LTvLauncher
+# Glass TV Launcher
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner_dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner_light.svg">
-  <img alt="LTvLauncher Banner" src=".github/assets/banner_light.svg">
-</picture>
+A frosted-glass home screen for Android TV / Fire TV, built on
+[LTvLauncher](https://github.com/leanbitlab-org/LtvLauncher) (itself a fork
+of [FLauncher](https://gitlab.com/flauncher/flauncher)). No ads, no
+sponsored rows, fully open source. Everything from upstream still works;
+see [README-LTvLauncher.md](README-LTvLauncher.md).
 
-<div align="center">
+## What the Glass theme adds
 
-[![Latest Release](https://img.shields.io/github/v/release/leanbitlab-org/LtvLauncher?style=flat-square&color=4f46e5&label=Release)](https://github.com/leanbitlab-org/LtvLauncher/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/leanbitlab-org/LtvLauncher/total?style=flat-square&color=059669&label=Downloads)](https://github.com/leanbitlab-org/LtvLauncher/releases)
-[![Stars](https://img.shields.io/github/stars/leanbitlab-org/LtvLauncher?style=flat-square&color=dc2626&label=Stars)](https://github.com/leanbitlab-org/LtvLauncher/stargazers)
-[![License: GPL v3](https://img.shields.io/badge/License-GPL_v3-blue.svg?style=flat-square)](https://www.gnu.org/licenses/gpl-3.0)
-[![Sponsor](https://img.shields.io/badge/Sponsor-LeanBitLab-db2777?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/LeanBitLab)
-[![Donate on Open Collective](https://img.shields.io/badge/Donate-Open_Collective-1f6feb?style=flat-square&logo=opencollective&logoColor=white)](https://opencollective.com/leanbitlab-org)
+- **Your photo as the backdrop**, with glass panels placed around the
+  people in it, so nobody gets covered.
+- **A living background**: gentle snowfall with depth, plus optional
+  sparkles on shiny spots in the photo. The photo itself never moves, and
+  neither do the panels.
+- **Salam in Ruq'ah calligraphy** (Aref Ruqaa, OFL), large clock and date.
+- **Prayer times**: all five, with the most relevant one highlighted (the
+  next prayer, or the previous one for the first 20% of the gap). Calculated
+  on-device (ISNA), or taken from your mosque's page (athan + iqama) when it
+  embeds Masjidal times. Jumu'ah on Fridays.
+- **Weather** from [Open-Meteo](https://open-meteo.com) (free, no key):
+  now, today's high/low and 4 days ahead. °C or °F.
+- **Screensaver**: after a few idle minutes on the home screen, it fades to
+  a clean version of the page (no tiles). Any button wakes it. Fire OS 8.1+
+  doesn't let apps replace Amazon's Ambient screensaver, so it's built into
+  the launcher instead.
+- Custom "leaf" tile shape, warm focus glow, one-column app rail.
 
-**A fast, private and customizable open-source launcher for Android TV.**<br>
-Forked from [FLauncher](https://github.com/osrosal/flauncher) (originally by [etienn01](https://gitlab.com/flauncher/flauncher)). No ads, no tracking and full D-pad remote control.
+Settings → Interface has toggles for the animated wallpaper, the screensaver
+delay (2–30 min or off) and the weather city/unit.
 
-[Download](#download) • [Features](#features) • [Setup](#setup) • [More LeanBitLab apps](#more-leanbitlab-apps) • [Support](#support)
+## Building
 
-</div>
+Needs Flutter 3.24.x and Java 21.
 
-<table>
-  <tr>
-    <td><img src="docs/images/screenshot_1.png" width="160" alt="Home Screen"/></td>
-    <td><img src="docs/images/screenshot_2.png" width="160" alt="Settings Overview"/></td>
-    <td><img src="docs/images/screenshot_3.png" width="160" alt="Category & Layout"/></td>
-    <td><img src="docs/images/screenshot_4.png" width="160" alt="Accessibility & Remap"/></td>
-    <td><img src="docs/images/screensaver.gif" width="160" alt="OLED Screensaver"/></td>
-  </tr>
-</table>
-
-## Why LTvLauncher
-
-- **Private and ad-free**: no analytics, tracking, ads or network telemetry.
-- **Continue Watching**: recency-sorted Watch Next media cards that automatically adapt to your active theme.
-- **Status bar and weather**: Breezy Weather and Open-Meteo forecasts, rain alerts, a daily network data tracker and a quick WiFi shortcut.
-- **System notifications**: floating remote-friendly overlays across any TV app, with a dedicated drawer and blocked apps manager.
-- **Themes and OLED care**: 4 card styles, accent colors, day/night wallpapers, custom banners and an OLED burn-in protection screensaver.
-- **TV inputs and remap**: switch HDMI and AV inputs directly, with a built-in accessibility service to fix the Home button on Google TV and Fire TV.
-
-## Download
-
-<table border="0">
-  <tr>
-    <td align="center"><a href="https://github.com/leanbitlab-org/LtvLauncher/releases/latest"><img alt="Get it on GitHub" src=".github/assets/get_it_on_github.png" height="70"></a></td>
-    <td align="center"><a href="https://apt.izzysoft.de/fdroid/index/apk/com.leanbitlab.ltvL"><img alt="Get it on IzzyOnDroid" src=".github/assets/IzzyOnDroid.png" height="70"></a></td>
-    <td align="center"><a href="https://go.aftvnews.com"><img alt="Downloader Code: 7259827" src=".github/assets/get_it_on_downloader.png" height="70"></a></td>
-    <td align="center"><a href="https://github.com/leanbitlab-org/LtvLauncher/releases"><img alt="Pre-release" src=".github/badges/prerelease.png" height="70"></a></td>
-  </tr>
-</table>
-
-**Which APK?**
-
-| APK | Pick it if you want | Architecture |
-| :--- | :--- | :--- |
-| `LTvLauncher-universal-release.apk` (recommended) | Any Android TV or Fire TV device | Universal |
-| `LTvLauncher-arm64-v8a-release.apk` | Chromecast with Google TV, Nvidia Shield TV, newer smart TVs | 64-bit ARM (`arm64-v8a`) |
-| `LTvLauncher-armeabi-v7a-release.apk` | Fire TV Stick, older smart TVs, budget boxes | 32-bit ARM (`armeabi-v7a`) |
-
-Install directly on TV devices using the Downloader app with quick code **7259827**.
-
-## Features
-
-| Area | Highlights |
-| :--- | :--- |
-| **Continue Watching** | Smart recency sorting for Watch Next program cards, theme-adaptive cards with focus indicators, clean toggle in settings |
-| **Status bar & weather** | Breezy Weather and Open-Meteo forecasts, auto Kelvin conversion, precipitation warnings, daily network data tracker, WiFi shortcut |
-| **Notifications** | Global floating overlay across any app, remote-friendly notification drawer, D-pad blocked apps manager |
-| **Look & feel** | 4 visual themes (Modern, Premium, Classic, Capsule), accent color engine, day/night and OLED black backgrounds, custom banners |
-| **TV inputs & accessibility** | Hardware input source selector (HDMI/AV), built-in Home Button Fix, OLED burn-in protection screensaver, navigation sound feedback |
-| **Management & privacy** | Zero analytics or network telemetry, timestamped configuration backup and restore, category reordering and grid/row layouts |
-
-## Setup
-
-| Method | Target devices | Steps |
-| :--- | :--- | :--- |
-| **Default launcher** | Android TV (recommended) | **Settings → Accessibility → Set as default launcher** |
-| **Home Button Fix** | Google TV and Fire TV | Enable in **Settings → Accessibility → Home Button Fix (Google TV)** |
-| **Key Mapper** | Custom remote remap | Bind the remote Home button to LTvLauncher with [Key Mapper](https://github.com/keymapperorg/KeyMapper) |
-
-On Google TV, the stock launcher overrides third-party selections. If pressing Home returns to Google TV, enable the Home Button Fix or disable the stock launcher via ADB.
-
-<details>
-<summary><b>Disable stock launcher via ADB</b></summary>
-
-Disabling system packages carries risks, so proceed with care. Connect your computer to your TV via ADB (`adb connect <tv-ip-address>`) and run:
-
-```shell
-adb shell pm disable-user --user 0 com.google.android.apps.tv.launcherx
-adb shell pm disable-user --user 0 com.google.android.tungsten.setupwraith
+```bash
+cp glass.local.env.example glass.local.env   # optional: your city, location, mosque, photo
+./build_tv.sh
+adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
-To re-enable at any time:
+`glass.local.env` and your photos stay out of git. Without it you get the
+bundled warm landscape, and the prayer panel stays hidden until a location
+is set. The release build installs next to the stock LTvLauncher as
+`com.leanbitlab.ltvL.glass`. Signing reads `storeFile`, `storePassword`,
+`keyAlias` and `keyPassword` from `android/local.properties`.
 
-```shell
-adb shell pm enable com.google.android.apps.tv.launcherx
-adb shell pm enable com.google.android.tungsten.setupwraith
-```
+The panel positions in `lib/flauncher.dart` (`_glassLayout`) and the sparkle
+spots in `lib/glass/glass.dart` (`Glass.glints`) are tuned for a 960×540
+logical TV screen and one particular photo; adjust them for yours.
 
-</details>
+### Fire TV tips
 
-## More LeanBitLab apps
+- Fire OS won't let you pick a third-party launcher. A "Home button"
+  accessibility helper (e.g. Home on Fire) can redirect Home to it.
+- The screensaver runs until the TV's own sleep timer. If the TV turns the
+  screen off before the screensaver starts, raise the screen-off timeout:
+  `adb shell settings put system screen_off_timeout 1260000`.
 
-| App | What it is |
-| :--- | :--- |
-| [LeanType](https://github.com/LeanBitLab/LeanType) | Private, smart and customizable keyboard with AI, voice and offline options |
-| [Lwidget](https://github.com/LeanBitLab/Lwidget) | Material You information widget with no internet permission |
-| [RdTube](https://github.com/LeanBitLab/RdTube) | Private, fast video client for Reddit |
+## License
 
-See [all LeanBitLab projects](https://github.com/LeanBitLab#-android-apps).
-
-## Community
-
-[Issues](https://github.com/leanbitlab-org/LtvLauncher/issues) • [Discussions](https://github.com/leanbitlab-org/LtvLauncher/discussions) • [Telegram](https://t.me/leanbitlab)
-
-## Support
-
-LTvLauncher is community-funded. If it improves your daily TV experience, consider backing it on [GitHub Sponsors](https://github.com/sponsors/LeanBitLab) or [Open Collective](https://opencollective.com/leanbitlab-org).
-
-## Credits and license
-
-Forked from [FLauncher](https://github.com/osrosal/flauncher) by [osrosal](https://github.com/osrosal), originally created as [FLauncher](https://gitlab.com/flauncher/flauncher) by [etienn01](https://github.com/etienn01). Thanks to all [contributors](https://github.com/leanbitlab-org/LtvLauncher/graphs/contributors).
-
-Licensed under [GPL-3.0](LICENSE).
+GPL-3.0, same as upstream ([LICENSE](LICENSE)). The Aref Ruqaa font is under
+the SIL Open Font License ([assets/fonts/OFL-ArefRuqaa.txt](assets/fonts/OFL-ArefRuqaa.txt)).

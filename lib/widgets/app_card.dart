@@ -27,6 +27,7 @@ import 'package:flauncher/widgets/focus_keyboard_listener.dart';
 import 'package:flauncher/widgets/app_card_keys.dart';
 import 'package:flauncher/providers/launcher_state.dart';
 import 'package:flauncher/providers/notifications_service.dart';
+import 'package:flauncher/glass/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -215,6 +216,10 @@ class _AppCardState extends State<AppCard> with TickerProviderStateMixin {
       onLongPress: (key) => _onLongPress(context, key),
       builder: (context) {
         final bool shouldHighlight = _shouldHighlight(context);
+
+        if (themes == Glass.themeId) {
+          return _glassCard(context, shouldHighlight, appSelectorTransitionAnimationEnabled);
+        }
 
         return AnimatedBuilder(
           animation: _bumpAnimation,
@@ -776,5 +781,225 @@ class _AppCardState extends State<AppCard> with TickerProviderStateMixin {
       print('Error showing panel: $e');
       print('Stack trace: $stackTrace');
     }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Glass theme tile
+  // ---------------------------------------------------------------------------
+
+  Widget _glassCard(BuildContext context, bool focused, bool animate) {
+    final duration = animate ? const Duration(milliseconds: 260) : Duration.zero;
+    final outer = Glass.tileShape(radius: 20, small: 8);
+    final inner = Glass.tileShape(radius: 16, small: 5);
+    final double scale = (!_moving && focused) ? 1.07 : 1.0;
+
+    final tile = Stack(
+      fit: StackFit.expand,
+      clipBehavior: Clip.none,
+      children: [
+        // Shadow + warm glow behind the glass.
+        IgnorePointer(
+          child: AnimatedContainer(
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            decoration: ShapeDecoration(
+              shape: outer,
+              shadows: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(focused ? 0.45 : 0.30),
+                  blurRadius: focused ? 26 : 14,
+                  offset: Offset(0, focused ? 12 : 6),
+                ),
+                if (focused)
+                  BoxShadow(color: Glass.warm.withOpacity(0.45), blurRadius: 30, spreadRadius: -4),
+              ],
+            ),
+          ),
+        ),
+        // Glass frame.
+        GlassFill(
+          shape: outer,
+          tint: focused ? 0.24 : 0.12,
+          rimOpacity: focused ? 0.85 : 0.26,
+        ),
+        // App art, inset inside the frame.
+        Padding(
+          padding: const EdgeInsets.all(5),
+          child: ClipPath(
+            clipper: ShapeBorderClipper(shape: inner),
+            child: Material(
+              type: MaterialType.transparency,
+              child: Actions(
+                actions: <Type, Action<Intent>>{
+                  ActivateIntent: CallbackAction<ActivateIntent>(
+                    onInvoke: (_) => _onPressed(context, LogicalKeyboardKey.enter),
+                  ),
+                  ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(
+                    onInvoke: (_) => _onPressed(context, LogicalKeyboardKey.enter),
+                  ),
+                },
+                child: InkWell(
+                  focusNode: _focusNode,
+                  autofocus: widget.autofocus,
+                  focusColor: Colors.transparent,
+                  splashColor: Glass.warm.withOpacity(0.2),
+                  onTap: () => _onPressed(context, LogicalKeyboardKey.enter),
+                  onLongPress: () => _onLongPress(context, LogicalKeyboardKey.enter),
+                  onFocusChange: (hasFocus) {
+                    if (!hasFocus) return;
+                    Scrollable.ensureVisible(
+                      context,
+                      alignment: 0.5,
+                      curve: Curves.easeOutCubic,
+                      duration: const Duration(milliseconds: 150),
+                    );
+                  },
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _glassImage(),
+                      // Unfocused tiles sink back a little.
+                      IgnorePointer(
+                        child: AnimatedContainer(
+                          duration: duration,
+                          color: Colors.black.withOpacity(focused ? 0.0 : 0.22),
+                        ),
+                      ),
+                      // Specular sheen across the top.
+                      IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: const Alignment(0.4, 0.3),
+                              colors: [
+                                Colors.white.withOpacity(focused ? 0.22 : 0.10),
+                                Colors.white.withOpacity(0.0),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (_moving) ..._arrows(),
+        Selector<NotificationsService, int>(
+          selector: (_, service) => service.getNotificationCount(widget.application.packageName),
+          builder: (context, count, _) {
+            if (count <= 0) return const SizedBox.shrink();
+            return Positioned(
+              top: -4,
+              right: -4,
+              child: IgnorePointer(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: Glass.warmDeep,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.white.withOpacity(0.7)),
+                  ),
+                  child: Text('$count',
+                      style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+
+    return AnimatedBuilder(
+      animation: _bumpAnimation,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(_bumpAnimation.value * _bumpDirection, 0),
+        child: child,
+      ),
+      child: AnimatedScale(
+        scale: _clicked ? 0.92 : 1.0,
+        duration: const Duration(milliseconds: 150),
+        curve: Curves.easeOutCubic,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: RepaintBoundary(
+                  child: AnimatedScale(
+                    scale: scale,
+                    duration: duration,
+                    curve: Curves.easeOutBack,
+                    child: tile,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 16,
+              child: AnimatedOpacity(
+                opacity: focused ? 1.0 : 0.0,
+                duration: duration,
+                child: Text(
+                  widget.application.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.4,
+                    color: Colors.white,
+                    shadows: Glass.textShadow,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _glassImage() {
+    final app = widget.application;
+    return FutureBuilder(
+      future: _appImageLoadFuture,
+      builder: (context, snapshot) {
+        final record = snapshot.data;
+        if (record == null) {
+          return const SizedBox.expand();
+        }
+        if (record.$1 == AppImageType.Banner) {
+          return Ink.image(image: record.$2, fit: BoxFit.cover);
+        }
+        // Icon-only apps: icon on frosted glass with the name underneath;
+        // in narrow tiles just a bigger icon (the name shows on focus).
+        return LayoutBuilder(builder: (context, c) => c.maxWidth < 140
+            ? Padding(
+                padding: const EdgeInsets.all(10),
+                child: Center(child: Image(image: record.$2, fit: BoxFit.contain)),
+              )
+            : Padding(
+          padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+          child: Column(
+            children: [
+              Expanded(child: Image(image: record.$2, fit: BoxFit.contain)),
+              const SizedBox(height: 6),
+              Text(
+                app.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white),
+              ),
+            ],
+          ),
+        ));
+      },
+    );
   }
 }

@@ -57,3 +57,9 @@ flutter:
   assets:
     - assets/icon.png
     - fastlane/metadata/android/en-US/changelogs/
+    - assets/wallpapers/
+  fonts:
+    - family: ArefRuqaa
+      fonts:
+        - asset: assets/fonts/ArefRuqaa-Bold.ttf
+          weight: 700

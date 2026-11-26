@@ -35,7 +35,8 @@ class ThemesPage extends StatelessWidget {
       selector: (_, settingsService) => settingsService.themes,
       builder: (context, currentShape, _) {
         final settingsService = context.read<SettingsService>();
-        final bool isAnySelected = currentShape == 'modern' ||
+        final bool isAnySelected = currentShape == 'glass' ||
+            currentShape == 'modern' ||
             currentShape == 'premium' ||
             currentShape == 'glow' ||
             currentShape == 'squircle' ||
@@ -51,6 +52,13 @@ class ThemesPage extends StatelessWidget {
               child: SingleChildScrollView(
                 child: Column(
                   children: [
+                    _ShapeRadioTile(
+                      title: 'Glass',
+                      value: 'glass',
+                      groupValue: currentShape,
+                      onChanged: (value) => settingsService.setThemes(value!),
+                      autofocus: currentShape == 'glass',
+                    ),
                     _ShapeRadioTile(
                       title: 'Default',
                       value: 'modern',

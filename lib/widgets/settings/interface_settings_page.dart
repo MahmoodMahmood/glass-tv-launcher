@@ -26,6 +26,9 @@ import 'accent_color_page.dart';
 import 'wallpaper_panel_page.dart';
 import 'status_bar_panel_page.dart';
 import 'misc_panel_page.dart';
+import '../../glass/glass_weather_dialog.dart';
+import '../../glass/glass_scene.dart';
+import '../../glass/glass_screensaver.dart';
 
 class InterfaceSettingsPage extends StatelessWidget {
   static const String routeName = "interface_settings_panel";
@@ -69,6 +72,34 @@ class InterfaceSettingsPage extends StatelessWidget {
                   leading: const Icon(Icons.wallpaper_outlined),
                   title: Text(localizations.wallpaper, style: Theme.of(context).textTheme.bodyMedium),
                   onPressed: () => Navigator.of(context).pushNamed(WallpaperPanelPage.routeName),
+                ),
+                ValueListenableBuilder<bool>(
+                  valueListenable: GlassScene.animate,
+                  builder: (context, on, _) => FocusableSettingsTile(
+                    leading: Icon(on ? Icons.motion_photos_on_outlined : Icons.motion_photos_off_outlined),
+                    title: Text('Animated wallpaper: ${on ? 'On' : 'Off'}', style: Theme.of(context).textTheme.bodyMedium),
+                    onPressed: () {
+                      GlassScene.animate.value = !on;
+                      GlassScene.setAnimationEnabled(!on);
+                    },
+                  ),
+                ),
+                ValueListenableBuilder<int>(
+                  valueListenable: GlassScreensaverSettings.minutes,
+                  builder: (context, m, _) => FocusableSettingsTile(
+                    leading: const Icon(Icons.photo_size_select_actual_outlined),
+                    title: Text('Screensaver: ${GlassScreensaverSettings.label(m)}',
+                        style: Theme.of(context).textTheme.bodyMedium),
+                    onPressed: () {
+                      const o = GlassScreensaverSettings.options;
+                      GlassScreensaverSettings.set(o[(o.indexOf(m) + 1) % o.length]);
+                    },
+                  ),
+                ),
+                FocusableSettingsTile(
+                  leading: const Icon(Icons.wb_sunny_outlined),
+                  title: Text('Weather', style: Theme.of(context).textTheme.bodyMedium),
+                  onPressed: () => showGlassWeatherDialog(context),
                 ),
                 FocusableSettingsTile(
                   leading: const Icon(Icons.tips_and_updates),

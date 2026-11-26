@@ -19,6 +19,7 @@
 import 'package:flauncher/providers/apps_service.dart';
 import 'package:flauncher/widgets/app_card.dart';
 import 'package:flauncher/widgets/category_container_common.dart';
+import 'package:flauncher/glass/glass.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -42,13 +43,14 @@ class CategoryRow extends StatelessWidget
 
   @override
   Widget build(BuildContext context) {
+    final bool isGlass = context.select<SettingsService, bool>((s) => s.themes == Glass.themeId);
     Widget categoryContent;
     if (applications.isEmpty) {
       categoryContent = categoryContainerEmptyState(context);
     }
     else {
       categoryContent = SizedBox(
-        height: category.rowHeight.toDouble(),
+        height: isGlass ? 136.0 : category.rowHeight.toDouble(),
         child: ListView.custom(
           clipBehavior: Clip.none,
           physics: const ClampingScrollPhysics(),
@@ -87,6 +89,13 @@ class CategoryRow extends StatelessWidget
               (service.showCategoryTitles, service.showCategoryAppCount),
           builder: (context, settings, _) {
             final (showCategoriesTitle, showCategoryAppCount) = settings;
+            if (showCategoriesTitle && isGlass) {
+              return Padding(
+                padding: const EdgeInsets.only(left: 24, bottom: 2),
+                child: Text(category.name.toUpperCase(),
+                    style: Glass.labelStyle.copyWith(shadows: Glass.textShadow)),
+              );
+            }
             if (showCategoriesTitle) {
               return Padding(
                 padding: const EdgeInsets.only(left: 16, bottom: 8),

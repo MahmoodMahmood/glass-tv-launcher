@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import 'daily_data_usage_widget.dart';
 import 'date_time_widget.dart';
 import 'network_widget.dart';
+import '../glass/glass.dart';
 import 'weather_status_bar_widget.dart';
 
 /// Status bar height: just the 36dp icon button / pill (default toolbar is 56dp).
@@ -88,7 +89,9 @@ class FocusAwareAppBarState extends State<FocusAwareAppBar>
 
         return widget!;
       },
-      child: RepaintBoundary(
+      child: Selector<SettingsService, bool>(
+        selector: (_, s) => s.themes == Glass.themeId,
+        builder: (context, isGlass, _) => RepaintBoundary(
         child: AppBar(
           // Line the settings glyph up with the left edge of the app tiles below
           // (sections indent 16 + 8 card margin + 8 tile inset = 32dp; the icon
@@ -99,7 +102,7 @@ class FocusAwareAppBarState extends State<FocusAwareAppBar>
           scrolledUnderElevation: 0,
           backgroundColor: Colors.transparent,
           // Left side: Settings, Network indicator, WiFi usage
-          title: Row(
+          title: _glassWrap(isGlass, Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               // Settings button (moved to left side)
@@ -201,9 +204,9 @@ class FocusAwareAppBarState extends State<FocusAwareAppBar>
                   : const SizedBox.shrink(),
               ),
             ],
-          ),
-          // Right side: Weather and Date/Time
-          actions: [
+          )),
+          // Right side: Weather and Date/Time (the glass hero shows its own)
+          actions: isGlass ? const <Widget>[] : [
             Padding(
               padding: const EdgeInsets.only(left: 16, right: 32),
               child: Row(
@@ -294,6 +297,23 @@ class FocusAwareAppBarState extends State<FocusAwareAppBar>
               ),
             ),
           ],
+        ),
+      )),
+    );
+  }
+
+  /// In the glass theme the status icons sit together in a small glass pill.
+  Widget _glassWrap(bool isGlass, Widget child) {
+    if (!isGlass) return child;
+    return Padding(
+      padding: const EdgeInsets.only(left: 8),
+      child: GlassFill(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        tint: 0.10,
+        rimOpacity: 0.22,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: child,
         ),
       ),
     );

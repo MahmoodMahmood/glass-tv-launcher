@@ -37,6 +37,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:flauncher/glass/glass_weather_service.dart';
+import 'package:flauncher/glass/glass_prayer_service.dart';
 
 import 'flauncher_app.dart';
 
@@ -132,6 +134,8 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => NotificationsService(fLauncherChannel)),
         ChangeNotifierProvider(create: (_) => WatchNextService(fLauncherChannel)),
         ChangeNotifierProvider(create: (_) => WeatherService(fLauncherChannel)),
+        ChangeNotifierProvider(create: (_) => GlassWeatherService(sharedPreferences)),
+        ChangeNotifierProvider(create: (_) => GlassPrayerService(sharedPreferences)),
       ],
       child: FLauncherApp(whatsNew: whatsNew)
     )

@@ -32,6 +32,11 @@ import 'package:flauncher/widgets/continue_watching_row.dart';
 import 'package:flauncher/providers/watch_next_service.dart';
 import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/l10n/app_localizations.dart';
+import 'package:flauncher/glass/glass.dart';
+import 'package:flauncher/glass/glass_hero.dart';
+import 'package:flauncher/glass/glass_prayer_strip.dart';
+import 'package:flauncher/glass/glass_scene.dart';
+import 'package:flauncher/glass/glass_screensaver.dart';
 
 import 'models/category.dart';
 
@@ -54,7 +59,7 @@ class _FLauncherState extends State<FLauncher> {
     },
     child: FocusTraversalGroup(
       policy: RowByRowTraversalPolicy(),
-      child: Stack(
+      child: _glassScene(Stack(
         children: [
           RepaintBoundary(
             // Flutter won't raster-cache a plain gradient on its own; this hint keeps the background between frames.
@@ -62,7 +67,7 @@ class _FLauncherState extends State<FLauncher> {
               isComplex: true,
               painter: const _NoPainter(),
               child: Consumer<WallpaperService>(
-                builder: (_, wallpaperService, __) => _wallpaper(context, wallpaperService)
+                builder: (wallpaperContext, wallpaperService, __) => _wallpaper(wallpaperContext, wallpaperService)
               ),
             ),
           ),
@@ -90,15 +95,18 @@ class _FLauncherState extends State<FLauncher> {
                                 show: settings.showContinueWatching,
                                 order: settings.continueWatchingOrder,
                               ),
-                              builder: (context, cwSettings, _) =>
+                              builder: (context, cwSettings, _) => _glassLayout(context,
                                   // Lazy: only sections near the viewport are
                                   // built. cacheExtent keeps the next row laid
                                   // out so D-pad up/down can find it.
                                   ListView(
                                     physics: const ClampingScrollPhysics(),
+                                    key: const Key('sections_list'),
                                     // Inset inside the list, not around it: the list clips at its
                                     // edge and would cut the focused tile's shadow.
-                                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                                    padding: context.read<SettingsService>().themes == Glass.themeId
+                                        ? EdgeInsets.zero
+                                        : const EdgeInsets.fromLTRB(16, 8, 16, 0),
                                     cacheExtent: 400,
                                     children: _sections(
                                         appsService.launcherSections,
@@ -107,7 +115,7 @@ class _FLauncherState extends State<FLauncher> {
                                             hasContinuingPrograms,
                                         continueWatchingOrder:
                                             cwSettings.order),
-                                  ),
+                                  )),
                             ),
                     );
                     }
@@ -120,9 +128,17 @@ class _FLauncherState extends State<FLauncher> {
             )
           )
         ]
-      )
+      ))
     ),
   );
+
+  /// Glass theme: wrap the home screen in the animated wallpaper scene.
+  Widget _glassScene(Widget child) => Consumer2<SettingsService, WallpaperService>(
+        child: child,
+        builder: (context, settings, wallpaperService, child) => settings.themes == Glass.themeId
+            ? GlassScene(wallpaper: wallpaperService.wallpaper, child: GlassIdleWatcher(child: child!))
+            : child!,
+      );
 
   List<Widget> _sections(
     List<LauncherSection> sections, {
@@ -156,6 +172,17 @@ class _FLauncherState extends State<FLauncher> {
       // Pass isFirstSection only to the first category found
       bool isFirstSection = !firstCategoryFound;
       if (isFirstSection) firstCategoryFound = true;
+
+      if (context.read<SettingsService>().themes == Glass.themeId) {
+        children.add(AppsGrid(
+            key: sectionKey,
+            category: category,
+            applications: category.applications,
+            isFirstSection: isFirstSection,
+            columnsOverride: 1));
+        sectionIdx++;
+        continue;
+      }
 
       switch (category.type) {
         case CategoryType.row:
@@ -193,7 +220,56 @@ class _FLauncherState extends State<FLauncher> {
     return children;
   }
 
+  /// Glass theme: widgets arranged around the people in the photo.
+  ///
+  /// Placed for the bundled photo on the TV's 960×540 canvas (below the
+  /// 36 px status bar):
+  ///   left edge   (trees, cushion): salam + clock, prayer times
+  ///   top right   (trees, above shoulders): weather
+  ///   right edge  (tree pillow): apps, one column
+  /// The people in the middle (~33%–85% of the width) are left uncovered.
+  Widget _glassLayout(BuildContext context, Widget sections) {
+    final isGlass = context.select<SettingsService, bool>((s) => s.themes == Glass.themeId);
+    if (!isGlass) return sections;
+    return Stack(
+      children: [
+        const Positioned(
+          left: 20,
+          top: 0,
+          width: 288,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GlassClock(),
+              SizedBox(height: 8),
+              GlassPrayerList(),
+            ],
+          ),
+        ),
+        Positioned(
+          right: 14,
+          top: 0,
+          bottom: 0,
+          width: 222,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              const GlassWeatherCard(compact: true),
+              const SizedBox(height: 4),
+              Expanded(child: SizedBox(width: 114, child: sections)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _wallpaper(BuildContext context, WallpaperService wallpaperService) {
+    final isGlass = context.select<SettingsService, bool>((s) => s.themes == Glass.themeId);
+    if (isGlass) {
+      return const GlassWallpaperLayers();
+    }
+
     Widget background;
     if (wallpaperService.wallpaper != null) {
       final physicalSize = MediaQuery.sizeOf(context);
