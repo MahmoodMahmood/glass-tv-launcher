@@ -113,7 +113,8 @@ QWEN.md
 AGENTS.md
 AGENTS.original.md
 .pi/
-.claude/
+.claude/*
+!.claude/commands/
 CLAUDE.md
 CLAUDE.original.md
 .cursor/

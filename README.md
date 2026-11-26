@@ -29,6 +29,15 @@ see [README-LTvLauncher.md](README-LTvLauncher.md).
 Settings → Interface has toggles for the animated wallpaper, the screensaver
 delay (2–30 min or off) and the weather city/unit.
 
+## Set it up with Claude Code (guided)
+
+[`.claude/commands/setup-tv.md`](.claude/commands/setup-tv.md) is an
+interactive prompt that walks you through the whole thing: ADB setup,
+choosing which apps to keep or remove, debloating (with an undo script),
+installing this launcher, and making it yours with your photo, city, local
+mosque and screensaver. Clone this repo, run `claude` inside it and type
+`/setup-tv`, or paste the file into any Claude Code session.
+
 ## Building
 
 Needs Flutter 3.24.x and Java 21.
