@@ -1,4 +1,5 @@
 import 'package:flauncher/glass/glass_backgrounds.dart';
+import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -23,6 +24,14 @@ void main() {
     expect(list[2].blurred, isNull);
     expect(list[2].video, isNull);
     expect(list[2].mirrored, isFalse);
+    expect(list[2].accent, isNull);
+  });
+
+  test('reads an optional accent colour', () {
+    final list = GlassBackground.parse('a.jpg|||||FF8FBF;b.jpg|||||#8ec5ff;c.jpg|||||nope');
+    expect(list[0].accent, const Color(0xFFFF8FBF));
+    expect(list[1].accent, const Color(0xFF8EC5FF));
+    expect(list[2].accent, isNull);
   });
 
   test('skips empty entries and accepts comma-separated effects', () {

@@ -28,6 +28,7 @@ import 'status_bar_panel_page.dart';
 import 'misc_panel_page.dart';
 import '../../glass/glass_weather_dialog.dart';
 import '../../glass/glass_scene.dart';
+import '../../glass/glass_ayah.dart';
 import '../../glass/glass_backgrounds.dart';
 import '../../glass/glass_screensaver.dart';
 
@@ -116,6 +117,14 @@ class InterfaceSettingsPage extends StatelessWidget {
                     onPressed: () => GlassBackdrops.instance.next(),
                   ),
                 ],
+                ValueListenableBuilder<bool>(
+                  valueListenable: GlassAyahSettings.enabled,
+                  builder: (context, on, _) => FocusableSettingsTile(
+                    leading: const Icon(Icons.menu_book_outlined),
+                    title: Text('Ayah of the day: ${on ? 'On' : 'Off'}', style: Theme.of(context).textTheme.bodyMedium),
+                    onPressed: () => GlassAyahSettings.set(!on),
+                  ),
+                ),
                 FocusableSettingsTile(
                   leading: const Icon(Icons.wb_sunny_outlined),
                   title: Text('Weather', style: Theme.of(context).textTheme.bodyMedium),

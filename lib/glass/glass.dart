@@ -28,6 +28,33 @@ class Glass {
   static const String defaultWallpaper = GlassConfig.wallpaper;
   static const String defaultWallpaperBlurred = GlassConfig.wallpaperBlurred;
 
+  /// The current background's accent (fades with the slideshow). Falls back
+  /// to [warm] outside a scene or when the background doesn't set one.
+  static Color accent(BuildContext context) => GlassAccentScope.maybeOf(context) ?? warm;
+
+  /// A deeper, slightly warmer shade of [accent] for gradients.
+  static Color accentDeep(BuildContext context) {
+    final a = accent(context);
+    if (a == warm) return warmDeep;
+    final h = HSLColor.fromColor(a);
+    return h.withHue((h.hue - 11) % 360).withLightness((h.lightness - 0.09).clamp(0.0, 1.0)).toColor();
+  }
+
+  /// Light and dark ends of the greeting's gradient.
+  static Color accentLight(BuildContext context) {
+    final a = accent(context);
+    if (a == warm) return const Color(0xFFFFF1C9);
+    final h = HSLColor.fromColor(a);
+    return h.withLightness((h.lightness + 0.17).clamp(0.0, 0.95)).withSaturation((h.saturation - 0.1).clamp(0.0, 1.0)).toColor();
+  }
+
+  static Color accentDark(BuildContext context) {
+    final a = accent(context);
+    if (a == warm) return const Color(0xFFE59A4A);
+    final h = HSLColor.fromColor(a);
+    return h.withHue((h.hue - 6) % 360).withLightness((h.lightness - 0.13).clamp(0.0, 1.0)).toColor();
+  }
+
   /// Shiny spots in the bundled photo that catch the light now and then
   /// (fractions of the screen). Used when GlassConfig.photoGlints is on;
   /// adjust them for your own photo.
@@ -193,4 +220,16 @@ class GlassFill extends StatelessWidget {
     }
     return shape;
   }
+}
+
+/// Carries the current background's accent colour down the tree.
+class GlassAccentScope extends InheritedWidget {
+  final Color color;
+  const GlassAccentScope({super.key, required this.color, required super.child});
+
+  static Color? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<GlassAccentScope>()?.color;
+
+  @override
+  bool updateShouldNotify(GlassAccentScope old) => old.color != color;
 }

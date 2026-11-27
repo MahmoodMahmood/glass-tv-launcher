@@ -46,9 +46,9 @@ class GlassPrayerStrip extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('أوقات الصلاة',
+                      Text('أوقات الصلاة',
                           textDirection: TextDirection.rtl,
-                          style: TextStyle(fontFamily: 'ArefRuqaa', fontSize: 20, height: 1.1, color: Glass.warm)),
+                          style: TextStyle(fontFamily: 'ArefRuqaa', fontSize: 20, height: 1.1, color: Glass.accent(context))),
                       const SizedBox(height: 2),
                       Text(
                         _sourceLabel(service),
@@ -107,11 +107,11 @@ class _PrayerCell extends StatelessWidget {
             ? LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Glass.warm.withOpacity(0.55), Glass.warmDeep.withOpacity(0.35)],
+                colors: [Glass.accent(context).withOpacity(0.55), Glass.accentDeep(context).withOpacity(0.35)],
               )
             : null,
         shadows: highlighted
-            ? [BoxShadow(color: Glass.warm.withOpacity(0.35), blurRadius: 18, spreadRadius: -2)]
+            ? [BoxShadow(color: Glass.accent(context).withOpacity(0.35), blurRadius: 18, spreadRadius: -2)]
             : null,
       ),
       child: Column(
@@ -126,7 +126,7 @@ class _PrayerCell extends StatelessWidget {
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.6,
-                  color: highlighted ? Colors.white : Glass.warm,
+                  color: highlighted ? Colors.white : Glass.accent(context),
                 ),
               ),
               const SizedBox(width: 6),
@@ -196,9 +196,9 @@ class GlassPrayerList extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('أوقات الصلاة',
+                      Text('أوقات الصلاة',
                           textDirection: TextDirection.rtl,
-                          style: TextStyle(fontFamily: 'ArefRuqaa', fontSize: 20, height: 1.1, color: Glass.warm)),
+                          style: TextStyle(fontFamily: 'ArefRuqaa', fontSize: 20, height: 1.1, color: Glass.accent(context))),
                       Text(_sourceLabel(service),
                           style: Glass.labelStyle.copyWith(fontSize: 8.5, letterSpacing: 1.4)),
                     ],
@@ -253,9 +253,9 @@ class _PrayerRow extends StatelessWidget {
       decoration: ShapeDecoration(
         shape: RoundedRectangleBorder(borderRadius: Glass.leaf(14, 5)),
         gradient: highlighted
-            ? LinearGradient(colors: [Glass.warm.withOpacity(0.55), Glass.warmDeep.withOpacity(0.30)])
+            ? LinearGradient(colors: [Glass.accent(context).withOpacity(0.55), Glass.accentDeep(context).withOpacity(0.30)])
             : null,
-        shadows: highlighted ? [BoxShadow(color: Glass.warm.withOpacity(0.30), blurRadius: 16, spreadRadius: -2)] : null,
+        shadows: highlighted ? [BoxShadow(color: Glass.accent(context).withOpacity(0.30), blurRadius: 16, spreadRadius: -2)] : null,
       ),
       child: Row(
         children: [
@@ -263,7 +263,7 @@ class _PrayerRow extends StatelessWidget {
             width: 58,
             child: Text(isJummah ? 'Jumu‘ah' : prayer.name,
                 style: TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w700, color: highlighted ? Colors.white : Glass.warm)),
+                    fontSize: 13, fontWeight: FontWeight.w700, color: highlighted ? Colors.white : Glass.accent(context))),
           ),
           SizedBox(
             width: 46,

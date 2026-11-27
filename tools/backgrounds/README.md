@@ -37,3 +37,6 @@ accepts a start and end frame (Veo 3.1 and Seedance 2.5 both do).
 
 `align.py` and `poster.py` make a still 16:9 background from an outpainted
 image without animating it (real photo in the middle, AI-extended sides).
+
+`accent.py photo.jpg swatches.png` suggests accent colours from the photo's
+most prominent vivid hues; put the one you like as the entry's last field.

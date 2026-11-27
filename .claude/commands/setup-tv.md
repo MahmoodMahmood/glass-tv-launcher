@@ -297,7 +297,24 @@ Interview them, then write `glass.local.env` (copy from
      the previous one stays lit for the first 20% of the gap (so Maghrib
      stays lit while people are still praying). Ask if they want a
      different percentage.
-6. **Screensaver delay**: 2, 5, 10, 15 or 30 minutes, or off. It's also
+6. **Ayah of the day** (ask; on by default): Quran.com's "Verse of the
+   Day", shown under the weather in the Madinah Mushaf font. Tell them what
+   it does:
+   - It reads Quran.com's own verse calendar from quran.com (weekly), the
+     verse from api.quran.com, and the Mushaf page font for that verse
+     (about 600 KB, cached on the TV).
+   - It uses quran.com's calendar but changes at the TV's local midnight.
+     quran.com itself switches at midnight UTC, so between that time (the
+     evening in the Americas) and local midnight, the site already shows
+     the next day's verse.
+   - The calendar is read out of quran.com's page scripts. If their site
+     changes, it keeps the last calendar it saved, or shows a random verse
+     if it never got one.
+   - Don't bundle Quran.com text, data or fonts into a public fork: the
+     Quran Foundation developer terms treat that as redistribution, and
+     allow caching Quran text for at most a week (fonts may be cached).
+   It's in ⚙ → Interface → "Ayah of the day" if they want it off.
+7. **Screensaver delay**: 2, 5, 10, 15 or 30 minutes, or off. It's also
    changeable later in ⚙ → Interface.
 
 ## Phase 7: Lay the screen out around the people
@@ -317,6 +334,9 @@ The panel positions are hard-coded for one photo. Recompute them for theirs:
    - greeting + clock + date (~180 px tall)
    - prayer list (~290×450)
    - compact weather card (~222×125)
+   - ayah of the day card under the weather (~222×110 on the home screen,
+     taller with the translation in the screensaver); it pushes the app rail
+     down, so with many apps the rail scrolls
    - app rail (one column, ~114 px wide)
 4. Columns are flexible. There are two layouts, chosen per photo:
    - `left` (default): clock and prayers on the left (~20–308 logical px),
@@ -356,18 +376,27 @@ to the app.
    fallback, but it looks like a fallback.
 3. Write them into `glass.local.env` (this replaces `GLASS_WALLPAPER*`).
    Entries are separated by `;`, fields by `|`:
-   `image|blurred|video|effects|layout`
+   `image|blurred|video|effects|layout|accent`
    - `video`: leave empty unless they did Phase 9
    - `effects`: `snow`, `glints`, joined with `+` (no commas: they can be
      split by `--dart-define`)
    - `layout`: `left` or `right`
+   - `accent` (optional): an RGB hex colour for the highlighted prayer, the
+     greeting, weather icons and focus glows, faded in with the photo.
+     Default is gold. Run `tools/backgrounds/accent.py photo.jpg swatches.png`
+     for suggestions, look at the swatches, and choose by the photo's
+     character rather than just the commonest colour (blossom pink, sunset
+     apricot, summer sky blue). Keep it light, about 70–80% lightness, so
+     it reads as text on dark glass.
    ```
-   GLASS_BACKGROUNDS="assets/wallpapers/winter.jpg|assets/wallpapers/winter_blur.jpg||snow+glints|left;assets/wallpapers/beach.jpg|assets/wallpapers/beach_blur.jpg|||right"
+   GLASS_BACKGROUNDS="assets/wallpapers/winter.jpg|assets/wallpapers/winter_blur.jpg||snow+glints|left;assets/wallpapers/beach.jpg|assets/wallpapers/beach_blur.jpg|||right|8EC5FF"
    ```
 4. Build, install, then use ⚙ → Interface → **Next background** to step
    through every photo and screenshot each one. Check for overlaps on every
    photo, not just the first. **Background slideshow** sets the interval (5,
-   10, 15, 30 min, every hour, or off; default 10 min).
+   10, 15, 30 min, every hour, or off; default 5 min). Each photo stays up
+   for that long from when it appeared; the screensaver starting or a button
+   press doesn't reset the countdown.
 
 ## Phase 9: Animated photos (optional, paid; be candid before starting)
 

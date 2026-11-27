@@ -74,12 +74,16 @@ class _MinuteTickerState extends State<_MinuteTicker> {
   Widget build(BuildContext context) => widget.builder(context, _now);
 }
 
-/// "As-salamu alaykum" in gold Ruq'ah calligraphy (Aref Ruqaa, OFL).
+/// "As-salamu alaykum" in Ruq'ah calligraphy (Aref Ruqaa, OFL), tinted with
+/// the background's accent (gold by default).
 class _Salam extends StatelessWidget {
   const _Salam();
 
   @override
   Widget build(BuildContext context) {
+    // Read here (not in the shader callback) so the greeting re-tints when
+    // the slideshow changes the accent.
+    final gradient = [Glass.accentLight(context), Glass.accent(context), Glass.accentDark(context)];
     const style = TextStyle(
       fontFamily: 'ArefRuqaa',
       fontSize: 46,
@@ -98,10 +102,10 @@ class _Salam extends StatelessWidget {
             )),
         ShaderMask(
           blendMode: BlendMode.srcIn,
-          shaderCallback: (rect) => const LinearGradient(
+          shaderCallback: (rect) => LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFFF1C9), Glass.warm, Color(0xFFE59A4A)],
+            colors: gradient,
             stops: [0.0, 0.55, 1.0],
           ).createShader(rect),
           child: const Text('السلام عليكم', textDirection: TextDirection.rtl, style: style),
@@ -220,7 +224,7 @@ class _CardMessage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 34, color: Glass.warm),
+        Icon(icon, size: 34, color: Glass.accent(context)),
         const SizedBox(width: 14),
         Expanded(
           child: Column(
@@ -252,7 +256,7 @@ class _WeatherContent extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(w.icon, size: 40, color: Glass.warm),
+            Icon(w.icon, size: 40, color: Glass.accent(context)),
             const SizedBox(width: 12),
             Text('${w.temp}°',
                 style: const TextStyle(fontSize: 44, height: 1, fontWeight: FontWeight.w300, color: Colors.white)),
@@ -299,15 +303,15 @@ class _WeatherContent extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(Icons.wb_twilight_rounded, size: 14, color: Glass.warm),
+              Icon(Icons.wb_twilight_rounded, size: 14, color: Glass.accent(context)),
               const SizedBox(width: 6),
               Text(hm.format(w.sunrise!), style: const TextStyle(fontSize: 11, color: Color(0xCCFFFFFF))),
               const Spacer(),
-              const Icon(Icons.nights_stay_rounded, size: 14, color: Glass.warm),
+              Icon(Icons.nights_stay_rounded, size: 14, color: Glass.accent(context)),
               const SizedBox(width: 6),
               Text(hm.format(w.sunset!), style: const TextStyle(fontSize: 11, color: Color(0xCCFFFFFF))),
               const Spacer(),
-              const Icon(Icons.water_drop_outlined, size: 14, color: Glass.warm),
+              Icon(Icons.water_drop_outlined, size: 14, color: Glass.accent(context)),
               const SizedBox(width: 4),
               Text('${w.humidity}%', style: const TextStyle(fontSize: 11, color: Color(0xCCFFFFFF))),
             ],
@@ -331,7 +335,7 @@ class _CompactWeather extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(w.icon, size: 28, color: Glass.warm),
+            Icon(w.icon, size: 28, color: Glass.accent(context)),
             const SizedBox(width: 8),
             Text('${w.temp}°',
                 style: const TextStyle(fontSize: 34, height: 1, fontWeight: FontWeight.w300, color: Colors.white)),

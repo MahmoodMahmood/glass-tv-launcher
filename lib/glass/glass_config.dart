@@ -49,11 +49,12 @@ class GlassConfig {
   static const bool photoGlints = bool.fromEnvironment('GLASS_PHOTO_GLINTS');
 
   /// Several backgrounds for a slideshow, replacing GLASS_WALLPAPER*:
-  /// `image|blurred|video|effects|layout;image|blurred|video|effects|layout;…`
-  /// video (a looping .mp4 over the photo), effects (`snow`, `glints`) and
-  /// layout (`left` or `right`: which side the clock and prayers go) are
-  /// optional; join effects with `+`. Example:
+  /// `image|blurred|video|effects|layout|accent;…`
+  /// video (a looping .mp4 over the photo), effects (`snow`, `glints`),
+  /// layout (`left` or `right`: which side the clock and prayers go) and
+  /// accent (RGB hex, e.g. `FF8FBF`) are optional; join effects with `+`.
+  /// Example:
   /// `assets/wallpapers/winter.jpg|assets/wallpapers/winter_blur.jpg||snow+glints;`
-  /// `assets/wallpapers/park.jpg|assets/wallpapers/park_blur.jpg|assets/wallpapers/park.mp4||right`
+  /// `assets/wallpapers/park.jpg|assets/wallpapers/park_blur.jpg|assets/wallpapers/park.mp4||right|8EC5FF`
   static const String backgrounds = String.fromEnvironment('GLASS_BACKGROUNDS');
 }

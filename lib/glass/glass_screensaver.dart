@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'glass_ayah.dart';
 import 'glass_hero.dart';
 import 'glass_prayer_strip.dart';
 import 'glass_scene.dart';
@@ -156,6 +157,7 @@ class GlassScreensaver extends StatelessWidget {
                   children: [GlassClock(), SizedBox(height: 8), GlassPrayerList()],
                 ),
                 weather: GlassWeatherCard(compact: true),
+                below: GlassAyahCard(),
               ),
             ],
           ),

@@ -235,8 +235,25 @@ class _GlassSceneState extends State<GlassScene> with TickerProviderStateMixin, 
     );
   }
 
+  Color get _accentTarget => (_usesCustom ? null : _backdrops.current?.spec.accent) ?? Glass.warm;
+
   @override
-  Widget build(BuildContext context) => _GlassSceneScope(data: _data(), child: widget.child);
+  Widget build(BuildContext context) {
+    final accent = _accentTarget;
+    final theme = Theme.of(context);
+    // Focus rings etc. take the accent straight away; the text and glows
+    // that use Glass.accent fade with the photo.
+    return Theme(
+      data: theme.copyWith(colorScheme: theme.colorScheme.copyWith(primary: accent)),
+      child: TweenAnimationBuilder<Color?>(
+        tween: ColorTween(end: accent),
+        duration: const Duration(milliseconds: 1500),
+        curve: Curves.easeInOut,
+        builder: (context, color, child) => GlassAccentScope(color: color ?? accent, child: child!),
+        child: _GlassSceneScope(data: _data(), child: widget.child),
+      ),
+    );
+  }
 }
 
 /// Paints [image] covering [screen] (centre crop), in screen space.
@@ -611,13 +628,16 @@ class GlassWallpaperLayers extends StatelessWidget {
 class GlassSideLayout extends StatelessWidget {
   final Widget primary;
   final Widget weather;
+
+  /// Shown under the weather (the ayah of the day).
+  final Widget? below;
   final Widget? apps;
   final double top;
 
   static const double primaryWidth = 288, secondaryWidth = 222, appsWidth = 114;
   static const double primaryInset = 20, secondaryInset = 14;
 
-  const GlassSideLayout({super.key, required this.primary, required this.weather, this.apps, this.top = 0});
+  const GlassSideLayout({super.key, required this.primary, required this.weather, this.below, this.apps, this.top = 0});
 
   @override
   Widget build(BuildContext context) {
@@ -643,6 +663,7 @@ class GlassSideLayout extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     weather,
+                    if (below != null) below!,
                     if (apps != null) ...[
                       const SizedBox(height: 4),
                       Expanded(child: Align(alignment: side, child: SizedBox(width: appsWidth, child: apps))),

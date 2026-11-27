@@ -19,12 +19,20 @@ see [README-LTvLauncher.md](README-LTvLauncher.md).
   that keeps the people exactly as photographed.
 - **Panels that follow the photo**: each background picks which side the
   clock and prayers sit on, and the panels glide across when the slide
-  changes, crossfading with the picture.
+  changes, crossfading with the picture. Each background can also set its
+  own accent colour (highlighted prayer, greeting, focus glow), which fades
+  along with the photo.
 - **Salam in Ruq'ah calligraphy** (Aref Ruqaa, OFL), large clock and date.
 - **Prayer times**: all five, with the most relevant one highlighted (the
   next prayer, or the previous one for the first 20% of the gap). Calculated
   on-device (ISNA), or taken from your mosque's page (athan + iqama) when it
   embeds Masjidal times. Jumu'ah on Fridays.
+- **Ayah of the day**: the same verse as Quran.com's "Verse of the Day",
+  rendered in the King Fahd Complex Madinah Mushaf page font (QCF V2), just
+  as quran.com shows it, with the Saheeh International translation in the
+  screensaver. The calendar, verse and page font are fetched from
+  quran.com / api.quran.com at runtime and cached on the TV; nothing from
+  Quran.com is bundled in this repo. Can be turned off in Settings.
 - **Weather** from [Open-Meteo](https://open-meteo.com) (free, no key):
   now, today's high/low and 4 days ahead. °C or °F.
 - **Screensaver**: after a few idle minutes on the home screen, it fades to
@@ -34,8 +42,8 @@ see [README-LTvLauncher.md](README-LTvLauncher.md).
 - Custom "leaf" tile shape, warm focus glow, one-column app rail.
 
 Settings → Interface has toggles for the animated wallpaper, the screensaver
-delay (2–30 min or off), the slideshow interval, "Next background", and the
-weather city/unit.
+delay (2–30 min or off), the slideshow interval, "Next background", the
+ayah of the day, and the weather city/unit.
 
 ## Set it up with Claude Code (guided)
 

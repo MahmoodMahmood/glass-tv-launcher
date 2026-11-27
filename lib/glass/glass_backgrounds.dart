@@ -48,6 +48,10 @@ class GlassBackground {
   /// people in the photo clear; the panels glide over when the slide changes.
   final bool mirrored;
 
+  /// Accent for highlights, the greeting and focus glows, picked to match the
+  /// photo. Null = the theme's gold.
+  final Color? accent;
+
   const GlassBackground({
     required this.image,
     this.blurred,
@@ -55,11 +59,13 @@ class GlassBackground {
     this.snow = false,
     this.glints = false,
     this.mirrored = false,
+    this.accent,
   });
 
-  /// `image|blurred|video|effects|layout;…` with effects joined by `+` (or
-  /// `,`): `snow`, `glints`; layout `left` (default) or `right` (where the
-  /// clock and prayers go). Empty fields are skipped.
+  /// `image|blurred|video|effects|layout|accent;…` with effects joined by `+`
+  /// (or `,`): `snow`, `glints`; layout `left` (default) or `right` (where the
+  /// clock and prayers go); accent an RGB hex colour like `FF8FBF`. Empty
+  /// fields are skipped.
   static List<GlassBackground> parse(String raw) {
     final list = <GlassBackground>[];
     for (final entry in raw.split(';')) {
@@ -75,9 +81,17 @@ class GlassBackground {
         snow: fx.contains('snow'),
         glints: fx.contains('glints'),
         mirrored: at(4) == 'right',
+        accent: _hex(at(5)),
       ));
     }
     return list;
+  }
+
+  static Color? _hex(String? v) {
+    final hex = v?.replaceFirst('#', '');
+    if (hex == null || hex.length != 6) return null;
+    final n = int.tryParse(hex, radix: 16);
+    return n == null ? null : Color(0xFF000000 | n);
   }
 
   static List<GlassBackground> fromConfig() {
@@ -98,7 +112,7 @@ class GlassBackground {
 class GlassSlideshowSettings {
   static const _key = 'glass_slideshow_minutes';
   static const options = [5, 10, 15, 30, 60, 0];
-  static const _default = 10;
+  static const _default = 5;
 
   static final ValueNotifier<int> minutes = ValueNotifier(_default);
 
@@ -145,6 +159,12 @@ class GlassBackdrops extends ChangeNotifier with WidgetsBindingObserver {
   bool _resumed = true;
   int _seq = 0;
   Timer? _timer;
+  bool _switching = false;
+
+  /// When the current background appeared. The slideshow counts from here,
+  /// so the screensaver starting, a button press or a trip to another app
+  /// doesn't reset the countdown.
+  DateTime? _shownAt;
 
   bool get _active => _users > 0 && _resumed;
   bool get _motion => _active && (animate?.value ?? true);
@@ -155,7 +175,7 @@ class GlassBackdrops extends ChangeNotifier with WidgetsBindingObserver {
       _started = true;
       WidgetsBinding.instance.addObserver(this);
       animate?.addListener(_sync);
-      GlassSlideshowSettings.minutes.addListener(_restartTimer);
+      GlassSlideshowSettings.minutes.addListener(_schedule);
       GlassSlideshowSettings.load();
       _show(0);
     }
@@ -169,7 +189,8 @@ class GlassBackdrops extends ChangeNotifier with WidgetsBindingObserver {
 
   /// Skip to the next background now (Settings → "Next background").
   void next() {
-    if (all.length > 1) _show(((_current?.index ?? 0) + 1) % all.length);
+    if (all.length < 2 || _switching) return;
+    _show(((_current?.index ?? 0) + 1) % all.length);
   }
 
   @override
@@ -187,19 +208,39 @@ class GlassBackdrops extends ChangeNotifier with WidgetsBindingObserver {
         v.pause();
       }
     }
-    _restartTimer();
+    _schedule();
   }
 
-  void _restartTimer() {
+  /// (Re)arms the timer for whatever is left of the current background's
+  /// time. Only runs while a scene is visible and the app is in front; if
+  /// the time ran out meanwhile, the next background follows shortly after.
+  void _schedule() {
     _timer?.cancel();
     _timer = null;
     final m = GlassSlideshowSettings.minutes.value;
-    if (m <= 0 || all.length < 2 || !_active) return;
-    _timer = Timer(Duration(minutes: m), next);
+    final shownAt = _shownAt;
+    if (m <= 0 || all.length < 2 || !_active || shownAt == null || _switching) return;
+    var wait = shownAt.add(Duration(minutes: m)).difference(DateTime.now());
+    if (wait < const Duration(seconds: 2)) wait = const Duration(seconds: 2);
+    _timer = Timer(wait, next);
   }
 
   Future<void> _show(int i) async {
     final token = ++_seq;
+    // While the next photo/video loads, don't let anything (e.g. the
+    // screensaver starting) schedule a second switch.
+    _switching = true;
+    _timer?.cancel();
+    _timer = null;
+    try {
+      await _load(i, token);
+    } finally {
+      if (token == _seq) _switching = false;
+    }
+    _schedule();
+  }
+
+  Future<void> _load(int i, int token) async {
     final spec = all[i];
     final sharp = await _image(spec.image);
     final blurred = spec.blurred == null ? null : await _image(spec.blurred!);
@@ -225,6 +266,7 @@ class GlassBackdrops extends ChangeNotifier with WidgetsBindingObserver {
     }
     final old = _current?.video;
     _current = GlassBackdrop(i, spec, sharp, blurred, video);
+    _shownAt = DateTime.now();
     notifyListeners();
     _sync();
     // The old video stays on screen while it fades out.

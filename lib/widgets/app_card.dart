@@ -811,7 +811,7 @@ class _AppCardState extends State<AppCard> with TickerProviderStateMixin {
                   offset: Offset(0, focused ? 12 : 6),
                 ),
                 if (focused)
-                  BoxShadow(color: Glass.warm.withOpacity(0.45), blurRadius: 30, spreadRadius: -4),
+                  BoxShadow(color: Glass.accent(context).withOpacity(0.45), blurRadius: 30, spreadRadius: -4),
               ],
             ),
           ),
@@ -842,7 +842,7 @@ class _AppCardState extends State<AppCard> with TickerProviderStateMixin {
                   focusNode: _focusNode,
                   autofocus: widget.autofocus,
                   focusColor: Colors.transparent,
-                  splashColor: Glass.warm.withOpacity(0.2),
+                  splashColor: Glass.accent(context).withOpacity(0.2),
                   onTap: () => _onPressed(context, LogicalKeyboardKey.enter),
                   onLongPress: () => _onLongPress(context, LogicalKeyboardKey.enter),
                   onFocusChange: (hasFocus) {
@@ -899,7 +899,7 @@ class _AppCardState extends State<AppCard> with TickerProviderStateMixin {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(
-                    color: Glass.warmDeep,
+                    color: Glass.accentDeep(context),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: Colors.white.withOpacity(0.7)),
                   ),

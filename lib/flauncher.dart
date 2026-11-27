@@ -32,6 +32,7 @@ import 'package:flauncher/widgets/continue_watching_row.dart';
 import 'package:flauncher/providers/watch_next_service.dart';
 import 'package:flauncher/providers/settings_service.dart';
 import 'package:flauncher/l10n/app_localizations.dart';
+import 'package:flauncher/glass/glass_ayah.dart';
 import 'package:flauncher/glass/glass.dart';
 import 'package:flauncher/glass/glass_hero.dart';
 import 'package:flauncher/glass/glass_prayer_strip.dart';
@@ -241,6 +242,7 @@ class _FLauncherState extends State<FLauncher> {
         ],
       ),
       weather: const GlassWeatherCard(compact: true),
+      below: const GlassAyahCard(compact: true),
       apps: sections,
     );
   }
