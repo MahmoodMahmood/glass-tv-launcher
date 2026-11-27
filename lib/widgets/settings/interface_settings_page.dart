@@ -28,6 +28,7 @@ import 'status_bar_panel_page.dart';
 import 'misc_panel_page.dart';
 import '../../glass/glass_weather_dialog.dart';
 import '../../glass/glass_scene.dart';
+import '../../glass/glass_backgrounds.dart';
 import '../../glass/glass_screensaver.dart';
 
 class InterfaceSettingsPage extends StatelessWidget {
@@ -96,6 +97,25 @@ class InterfaceSettingsPage extends StatelessWidget {
                     },
                   ),
                 ),
+                if (GlassBackdrops.instance.all.length > 1) ...[
+                  ValueListenableBuilder<int>(
+                    valueListenable: GlassSlideshowSettings.minutes,
+                    builder: (context, m, _) => FocusableSettingsTile(
+                      leading: const Icon(Icons.slideshow_outlined),
+                      title: Text('Background slideshow: ${GlassSlideshowSettings.label(m)}',
+                          style: Theme.of(context).textTheme.bodyMedium),
+                      onPressed: () {
+                        const o = GlassSlideshowSettings.options;
+                        GlassSlideshowSettings.set(o[(o.indexOf(m) + 1) % o.length]);
+                      },
+                    ),
+                  ),
+                  FocusableSettingsTile(
+                    leading: const Icon(Icons.skip_next_outlined),
+                    title: Text('Next background', style: Theme.of(context).textTheme.bodyMedium),
+                    onPressed: () => GlassBackdrops.instance.next(),
+                  ),
+                ],
                 FocusableSettingsTile(
                   leading: const Icon(Icons.wb_sunny_outlined),
                   title: Text('Weather', style: Theme.of(context).textTheme.bodyMedium),

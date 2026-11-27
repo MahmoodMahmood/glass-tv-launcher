@@ -149,16 +149,14 @@ class GlassScreensaver extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               GlassWallpaperLayers(),
-              Positioned(
-                left: 20,
+              GlassSideLayout(
                 top: _top,
-                width: 288,
-                child: Column(
+                primary: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [GlassClock(), SizedBox(height: 8), GlassPrayerList()],
                 ),
+                weather: GlassWeatherCard(compact: true),
               ),
-              Positioned(right: 14, top: _top, width: 222, child: GlassWeatherCard(compact: true)),
             ],
           ),
         ),

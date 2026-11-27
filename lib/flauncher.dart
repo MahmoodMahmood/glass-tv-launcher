@@ -231,36 +231,17 @@ class _FLauncherState extends State<FLauncher> {
   Widget _glassLayout(BuildContext context, Widget sections) {
     final isGlass = context.select<SettingsService, bool>((s) => s.themes == Glass.themeId);
     if (!isGlass) return sections;
-    return Stack(
-      children: [
-        const Positioned(
-          left: 20,
-          top: 0,
-          width: 288,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              GlassClock(),
-              SizedBox(height: 8),
-              GlassPrayerList(),
-            ],
-          ),
-        ),
-        Positioned(
-          right: 14,
-          top: 0,
-          bottom: 0,
-          width: 222,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              const GlassWeatherCard(compact: true),
-              const SizedBox(height: 4),
-              Expanded(child: SizedBox(width: 114, child: sections)),
-            ],
-          ),
-        ),
-      ],
+    return GlassSideLayout(
+      primary: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GlassClock(),
+          SizedBox(height: 8),
+          GlassPrayerList(),
+        ],
+      ),
+      weather: const GlassWeatherCard(compact: true),
+      apps: sections,
     );
   }
 

@@ -1,13 +1,14 @@
 /*
  * Glass theme: the wallpaper scene.
  *
- * The photo itself stays perfectly still. On top of it, a light "weather"
- * layer brings it to life: soft snow drifting down with a little depth and
- * sway, and the silver ornaments in the photo catching the light now and then.
+ * The background comes from the slideshow (glass_backgrounds.dart): a photo,
+ * optionally with a looping video over it, and its own "weather" layer:
+ * soft snow drifting down with a little depth and sway, and ornaments in
+ * the photo catching the light now and then.
  *
- * Frosted panels paint a pre-blurred copy of the (still) photo clipped to
- * their shape instead of blurring live every frame, so they cost nothing
- * once drawn. Only the snow layer repaints, at ~30 fps.
+ * Frosted panels paint a pre-blurred copy of the photo clipped to their
+ * shape instead of blurring live every frame, so they cost nothing once
+ * drawn. Only the snow layer (or the video) moves.
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -24,12 +25,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'glass.dart';
-import 'glass_config.dart';
+import 'package:video_player/video_player.dart';
 
-/// Wraps the home screen; provides the animation clock and wallpaper images.
+import 'glass.dart';
+import 'glass_backgrounds.dart';
+
+/// Wraps the home screen; provides the animation clock and the background.
 class GlassScene extends StatefulWidget {
-  /// A custom wallpaper picked in Settings. Null = the bundled photo.
+  /// A custom wallpaper picked in Settings. Null = the bundled backgrounds.
   final ImageProvider? wallpaper;
   final Widget child;
 
@@ -52,13 +55,31 @@ class GlassScene extends StatefulWidget {
 }
 
 class GlassSceneData {
+  /// Changes whenever a different background is shown (drives crossfades).
+  final Object id;
   final ui.Image? sharp;
   final ui.Image? blurred;
+  final VideoPlayerController? video;
   final ValueListenable<double> time;
+  final bool snow;
 
-  /// True for the bundled photo, whose ornament positions we know.
-  final bool bundled;
-  const GlassSceneData(this.sharp, this.blurred, this.time, this.bundled);
+  /// 0 = clock and prayers on the left, 1 = mirrored; animates between
+  /// slides so the panels glide to their new places.
+  final Animation<double> mirror;
+
+  /// Light-catching spots to sparkle (only for the photo they belong to).
+  final List<GlassGlint> glints;
+
+  const GlassSceneData({
+    required this.id,
+    required this.sharp,
+    required this.blurred,
+    required this.video,
+    required this.time,
+    required this.snow,
+    required this.glints,
+    required this.mirror,
+  });
   bool get hasBlurred => sharp != null && blurred != null;
 }
 
@@ -68,17 +89,27 @@ class _GlassSceneScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_GlassSceneScope old) =>
-      old.data.sharp != data.sharp || old.data.blurred != data.blurred || old.data.bundled != data.bundled;
+      old.data.id != data.id ||
+      old.data.sharp != data.sharp ||
+      old.data.blurred != data.blurred ||
+      old.data.video != data.video;
 }
 
-class _GlassSceneState extends State<GlassScene> with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+class _GlassSceneState extends State<GlassScene> with TickerProviderStateMixin, WidgetsBindingObserver {
   final ValueNotifier<double> _time = ValueNotifier(0);
   late final Ticker _ticker;
   Duration _last = Duration.zero;
   double _accum = 0;
-  ui.Image? _sharp;
-  ui.Image? _blurred;
   bool _resumed = true;
+
+  final _backdrops = GlassBackdrops.instance;
+
+  late final AnimationController _layout =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+  late final Animation<double> _mirror = CurvedAnimation(parent: _layout, curve: Curves.easeInOutCubic);
+
+  // A custom wallpaper picked in Settings (no slideshow, no video).
+  ui.Image? _customSharp;
 
   @override
   void initState() {
@@ -87,14 +118,37 @@ class _GlassSceneState extends State<GlassScene> with SingleTickerProviderStateM
     _ticker = createTicker(_onTick);
     GlassScene.animate.addListener(_syncTicker);
     GlassScene.animationEnabled().then((v) => GlassScene.animate.value = v);
-    _load();
+    GlassBackdrops.animate = GlassScene.animate;
+    _backdrops.addListener(_onBackdrop);
+    _backdrops.attach();
+    _layout.value = _layoutTarget; // no glide on first show
+    _loadCustom();
     _syncTicker();
   }
 
   @override
   void didUpdateWidget(GlassScene old) {
     super.didUpdateWidget(old);
-    if (old.wallpaper != widget.wallpaper) _load();
+    if (old.wallpaper != widget.wallpaper) _loadCustom();
+  }
+
+  void _onBackdrop() {
+    if (!mounted) return;
+    setState(() {});
+    _syncTicker();
+    _glideLayout();
+  }
+
+  double get _layoutTarget => (!_usesCustom && (_backdrops.current?.spec.mirrored ?? false)) ? 1 : 0;
+
+  void _glideLayout() {
+    final target = _layoutTarget;
+    if (_layout.value == target && !_layout.isAnimating) return;
+    if (GlassScene.animate.value) {
+      _layout.animateTo(target);
+    } else {
+      _layout.value = target;
+    }
   }
 
   void _onTick(Duration elapsed) {
@@ -108,8 +162,18 @@ class _GlassSceneState extends State<GlassScene> with SingleTickerProviderStateM
     }
   }
 
+  bool get _usesCustom => widget.wallpaper != null;
+
+  /// Snow (and glints) are the only things that need the ticker; a video
+  /// background animates by itself.
+  bool get _needsTicker {
+    if (_usesCustom) return true;
+    final spec = _backdrops.current?.spec;
+    return spec != null && (spec.snow || spec.glints);
+  }
+
   void _syncTicker() {
-    final run = GlassScene.animate.value && _resumed;
+    final run = GlassScene.animate.value && _resumed && _needsTicker;
     if (run && !_ticker.isActive) {
       _last = Duration.zero;
       _ticker.start();
@@ -124,50 +188,55 @@ class _GlassSceneState extends State<GlassScene> with SingleTickerProviderStateM
     _syncTicker();
   }
 
-  Future<void> _load() async {
+  Future<void> _loadCustom() async {
     final custom = widget.wallpaper;
-    final sharp = await _resolve(custom ?? const AssetImage(Glass.defaultWallpaper));
-    // Only the bundled wallpaper ships with a matching pre-blurred copy.
-    final blurred = custom == null ? await _resolve(const AssetImage(Glass.defaultWallpaperBlurred)) : null;
+    final sharp = custom == null ? null : await GlassBackdrops.resolveImage(custom);
     if (!mounted) return;
-    setState(() {
-      _sharp = sharp;
-      _blurred = blurred;
-    });
-  }
-
-  Future<ui.Image?> _resolve(ImageProvider provider) {
-    final completer = Completer<ui.Image?>();
-    final stream = provider.resolve(ImageConfiguration.empty);
-    late final ImageStreamListener listener;
-    listener = ImageStreamListener(
-      (info, _) {
-        if (!completer.isCompleted) completer.complete(info.image);
-        stream.removeListener(listener);
-      },
-      onError: (_, __) {
-        if (!completer.isCompleted) completer.complete(null);
-        stream.removeListener(listener);
-      },
-    );
-    stream.addListener(listener);
-    return completer.future;
+    setState(() => _customSharp = sharp);
+    _syncTicker();
+    _glideLayout();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     GlassScene.animate.removeListener(_syncTicker);
+    _backdrops.removeListener(_onBackdrop);
+    _backdrops.detach();
     _ticker.dispose();
+    _layout.dispose();
     _time.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) => _GlassSceneScope(
-        data: GlassSceneData(_sharp, _blurred, _time, widget.wallpaper == null),
-        child: widget.child,
+  GlassSceneData _data() {
+    if (_usesCustom) {
+      return GlassSceneData(
+        id: widget.wallpaper!,
+        sharp: _customSharp,
+        blurred: null,
+        video: null,
+        time: _time,
+        snow: true,
+        glints: const [],
+        mirror: _mirror,
       );
+    }
+    final b = _backdrops.current;
+    return GlassSceneData(
+      id: b?.index ?? -1,
+      sharp: b?.sharp,
+      blurred: b?.blurred,
+      video: b?.video,
+      time: _time,
+      snow: b?.spec.snow ?? false,
+      glints: (b?.spec.glints ?? false) ? Glass.glints : const [],
+      mirror: _mirror,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => _GlassSceneScope(data: _data(), child: widget.child);
 }
 
 /// Paints [image] covering [screen] (centre crop), in screen space.
@@ -179,16 +248,52 @@ void paintCover(Canvas canvas, Size screen, ui.Image image) {
   canvas.drawImageRect(image, src, dst, Paint()..filterQuality = FilterQuality.medium);
 }
 
-/// The still photo. Painted once, then cached by the raster cache.
+/// The background photo (painted once, then cached by the raster cache),
+/// with its looping video on top when it has one. Crossfades when the
+/// slideshow moves on.
 class GlassAnimatedWallpaper extends StatelessWidget {
   const GlassAnimatedWallpaper({super.key});
 
   @override
   Widget build(BuildContext context) {
     final data = GlassScene.of(context);
-    if (data?.sharp == null) return const ColoredBox(color: Color(0xFF1E2A22));
-    return RepaintBoundary(
-      child: CustomPaint(size: Size.infinite, isComplex: true, painter: _WallpaperPainter(data!.sharp!)),
+    final Widget child;
+    if (data?.sharp == null) {
+      child = const ColoredBox(key: ValueKey('empty'), color: Color(0xFF1E2A22));
+    } else {
+      final video = data!.video;
+      child = Stack(
+        key: ValueKey(data.id),
+        fit: StackFit.expand,
+        children: [
+          RepaintBoundary(
+            child: CustomPaint(size: Size.infinite, isComplex: true, painter: _WallpaperPainter(data.sharp!)),
+          ),
+          if (video != null && video.value.isInitialized) _VideoCover(video),
+        ],
+      );
+    }
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 1500),
+      layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, if (current != null) current]),
+      child: child,
+    );
+  }
+}
+
+/// A video filling the screen like BoxFit.cover.
+class _VideoCover extends StatelessWidget {
+  final VideoPlayerController controller;
+  const _VideoCover(this.controller);
+
+  @override
+  Widget build(BuildContext context) {
+    final size = controller.value.size;
+    return ClipRect(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        child: SizedBox(width: size.width, height: size.height, child: VideoPlayer(controller)),
+      ),
     );
   }
 }
@@ -253,14 +358,14 @@ class _GlassAmbienceState extends State<GlassAmbience> {
   @override
   Widget build(BuildContext context) {
     final data = GlassScene.of(context);
-    if (data == null || _flake == null) return const SizedBox.shrink();
+    if (data == null || _flake == null || (!data.snow && data.glints.isEmpty)) return const SizedBox.shrink();
     return ValueListenableBuilder<bool>(
       valueListenable: GlassScene.animate,
       builder: (context, on, _) => on
           ? RepaintBoundary(
               child: CustomPaint(
                 size: Size.infinite,
-                painter: _AmbiencePainter(_flake!, data.time, data.bundled && GlassConfig.photoGlints ? Glass.glints : const []),
+                painter: _AmbiencePainter(_flake!, data.time, data.snow, data.glints),
               ),
             )
           : const SizedBox.shrink(),
@@ -317,6 +422,7 @@ class _Snow {
 class _AmbiencePainter extends CustomPainter {
   final ui.Image flake;
   final ValueListenable<double> time;
+  final bool snow;
   final List<GlassGlint> glints;
 
   final Float32List _xf = Float32List(_Snow.flakes.length * 4);
@@ -324,7 +430,7 @@ class _AmbiencePainter extends CustomPainter {
   final Int32List _colors = Int32List(_Snow.flakes.length);
   final Paint _paint = Paint()..filterQuality = FilterQuality.low;
 
-  _AmbiencePainter(this.flake, this.time, this.glints) : super(repaint: time) {
+  _AmbiencePainter(this.flake, this.time, this.snow, this.glints) : super(repaint: time) {
     for (var i = 0; i < _Snow.flakes.length; i++) {
       _rects[i * 4 + 2] = _Snow.sprite;
       _rects[i * 4 + 3] = _Snow.sprite;
@@ -334,7 +440,7 @@ class _AmbiencePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final t = time.value;
-    _paintSnow(canvas, size, t);
+    if (snow) _paintSnow(canvas, size, t);
     for (final g in glints) {
       _paintGlint(canvas, size, g, t);
     }
@@ -396,7 +502,7 @@ class _AmbiencePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_AmbiencePainter old) => old.flake != flake || old.glints != glints;
+  bool shouldRepaint(_AmbiencePainter old) => old.flake != flake || old.snow != snow || old.glints != glints;
 }
 
 /// Paints the pre-blurred wallpaper behind a panel, aligned to the screen.
@@ -407,12 +513,19 @@ class GlassBlurredBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context);
-    return CustomPaint(
-      size: Size.infinite,
-      painter: _BackdropPainter(data.blurred!, screen, () {
-        final box = context.findRenderObject() as RenderBox?;
-        return (box != null && box.attached) ? box.localToGlobal(Offset.zero) : Offset.zero;
-      }),
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 1500),
+      layoutBuilder: (current, previous) => Stack(fit: StackFit.expand, children: [...previous, if (current != null) current]),
+      child: Builder(
+        key: ValueKey(data.blurred),
+        builder: (context) => CustomPaint(
+          size: Size.infinite,
+          painter: _BackdropPainter(data.blurred!, screen, data.mirror, () {
+            final box = context.findRenderObject() as RenderBox?;
+            return (box != null && box.attached) ? box.localToGlobal(Offset.zero) : Offset.zero;
+          }),
+        ),
+      ),
     );
   }
 }
@@ -421,7 +534,10 @@ class _BackdropPainter extends CustomPainter {
   final ui.Image image;
   final Size screen;
   final Offset Function() origin;
-  _BackdropPainter(this.image, this.screen, this.origin);
+
+  /// Repaints while the panels glide, so the blur stays lined up with the
+  /// photo behind it.
+  _BackdropPainter(this.image, this.screen, Listenable moving, this.origin) : super(repaint: moving);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -443,24 +559,38 @@ class _BackdropPainter extends CustomPainter {
 class GlassWallpaperLayers extends StatelessWidget {
   const GlassWallpaperLayers({super.key});
 
+  // Darker behind the clock side, lighter behind the apps side.
+  static const _vignette = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [Color(0x80000000), Color(0x00000000), Color(0x00000000), Color(0x4D000000)],
+    stops: [0.0, 0.32, 0.84, 1.0],
+  );
+  static const _vignetteMirrored = LinearGradient(
+    begin: Alignment.centerLeft,
+    end: Alignment.centerRight,
+    colors: [Color(0x4D000000), Color(0x00000000), Color(0x00000000), Color(0x80000000)],
+    stops: [0.0, 0.16, 0.68, 1.0],
+  );
+
   @override
   Widget build(BuildContext context) {
-    return const Stack(
+    final mirror = GlassScene.of(context)?.mirror;
+    return Stack(
       fit: StackFit.expand,
       children: [
-        GlassAnimatedWallpaper(key: Key("background_glass")),
-        GlassAmbience(),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-              colors: [Color(0x80000000), Color(0x00000000), Color(0x00000000), Color(0x4D000000)],
-              stops: [0.0, 0.32, 0.84, 1.0],
+        const GlassAnimatedWallpaper(key: Key("background_glass")),
+        const GlassAmbience(),
+        if (mirror == null)
+          const DecoratedBox(decoration: BoxDecoration(gradient: _vignette))
+        else
+          AnimatedBuilder(
+            animation: mirror,
+            builder: (_, __) => DecoratedBox(
+              decoration: BoxDecoration(gradient: LinearGradient.lerp(_vignette, _vignetteMirrored, mirror.value)),
             ),
           ),
-        ),
-        DecoratedBox(
+        const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
@@ -472,5 +602,58 @@ class GlassWallpaperLayers extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// The two panel columns: clock + prayers, and weather (+ apps on the home
+/// screen). They swap sides per background, gliding across when the slide
+/// changes. Shared by the home screen and the screensaver.
+class GlassSideLayout extends StatelessWidget {
+  final Widget primary;
+  final Widget weather;
+  final Widget? apps;
+  final double top;
+
+  static const double primaryWidth = 288, secondaryWidth = 222, appsWidth = 114;
+  static const double primaryInset = 20, secondaryInset = 14;
+
+  const GlassSideLayout({super.key, required this.primary, required this.weather, this.apps, this.top = 0});
+
+  @override
+  Widget build(BuildContext context) {
+    final mirror = GlassScene.of(context)?.mirror ?? const AlwaysStoppedAnimation<double>(0);
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth;
+      return AnimatedBuilder(
+        animation: mirror,
+        builder: (context, _) {
+          final t = mirror.value;
+          final primaryLeft = ui.lerpDouble(primaryInset, w - primaryInset - primaryWidth, t)!;
+          final secondaryLeft = ui.lerpDouble(w - secondaryInset - secondaryWidth, secondaryInset, t)!;
+          final side = Alignment.lerp(Alignment.topRight, Alignment.topLeft, t)!;
+          return Stack(
+            children: [
+              Positioned(left: primaryLeft, top: top, width: primaryWidth, child: primary),
+              Positioned(
+                left: secondaryLeft,
+                top: top,
+                bottom: 0,
+                width: secondaryWidth,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    weather,
+                    if (apps != null) ...[
+                      const SizedBox(height: 4),
+                      Expanded(child: Align(alignment: side, child: SizedBox(width: appsWidth, child: apps))),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      );
+    });
   }
 }

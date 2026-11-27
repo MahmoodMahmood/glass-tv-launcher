@@ -11,8 +11,15 @@ see [README-LTvLauncher.md](README-LTvLauncher.md).
 - **Your photo as the backdrop**, with glass panels placed around the
   people in it, so nobody gets covered.
 - **A living background**: gentle snowfall with depth, plus optional
-  sparkles on shiny spots in the photo. The photo itself never moves, and
-  neither do the panels.
+  sparkles on shiny spots in the photo.
+- **Background slideshow**: rotate through several photos (every 5 min to
+  1 hour). A background can also be a looping video of the photo brought to
+  life (leaves moving, grass waving); see
+  [`tools/backgrounds`](tools/backgrounds/README.md) for a way to make one
+  that keeps the people exactly as photographed.
+- **Panels that follow the photo**: each background picks which side the
+  clock and prayers sit on, and the panels glide across when the slide
+  changes, crossfading with the picture.
 - **Salam in Ruq'ah calligraphy** (Aref Ruqaa, OFL), large clock and date.
 - **Prayer times**: all five, with the most relevant one highlighted (the
   next prayer, or the previous one for the first 20% of the gap). Calculated
@@ -27,7 +34,8 @@ see [README-LTvLauncher.md](README-LTvLauncher.md).
 - Custom "leaf" tile shape, warm focus glow, one-column app rail.
 
 Settings → Interface has toggles for the animated wallpaper, the screensaver
-delay (2–30 min or off) and the weather city/unit.
+delay (2–30 min or off), the slideshow interval, "Next background", and the
+weather city/unit.
 
 ## Set it up with Claude Code (guided)
 
