@@ -1,5 +1,5 @@
 ---
-description: Interactive setup for a debloated Fire TV / Android TV with a personal Glass home screen (family photo, prayer times, weather, screensaver)
+description: Interactive setup for a debloated Fire TV / Android TV with a personal Glass home screen (family photos, optional slideshow and animated backgrounds, prayer times, weather, screensaver)
 ---
 
 # Set up my TV: debloat it and give it a personal Glass home screen
@@ -16,6 +16,11 @@ result looks like this:
 - The home screen uses **their own photo**, with frosted-glass panels placed
   so nobody in the photo gets covered, plus a subtle living background
   (falling snow by default).
+- *Optional:* a **slideshow** of several photos, where the panels glide to
+  each photo's own layout as the slide changes (free).
+- *Optional:* **animated photos**: the scenery moves (leaves, grass,
+  clouds) while the people stay exactly as photographed. This uses a paid AI
+  video service and uploads the photos to it, so it's strictly opt-in.
 - It shows a **greeting** (by default "السلام عليكم" in Ruq'ah calligraphy),
   a large **clock**, **weather** for their city, and optionally **today's
   prayer times** with their local mosque's iqama times, highlighting the
@@ -45,8 +50,13 @@ The person may not be technical. Walk them through it like a patient friend.
     *as you go* (re-enable, unsuspend, reset settings, uninstall added apps).
 - **Their photo and location are private.** Keep the photo, coordinates,
   city, mosque and the TV's IP address in gitignored local files. Never
-  commit or upload them. If they later want to publish their own fork, scan
-  for these before pushing.
+  commit or upload them. The one exception is the optional animated-photo
+  step (Phase 9), which only happens if they explicitly agree to upload
+  specific photos to an AI video service. If they later want to publish
+  their own fork, scan for these before pushing.
+- **Be upfront about money.** Everything is free except Phase 9. Before any
+  paid generation, state the cost and get a yes; never start paid runs on
+  your own.
 - **Downloads.** Only download from sources the person approves. Say the
   file name, source URL and size first. Prefer official GitHub releases of
   open-source projects. If they want an APK from a site you can't verify,
@@ -215,10 +225,15 @@ Interview them, then write `glass.local.env` (copy from
 
 1. **Photo.** Ask for a photo they love (family, place, anything), as a file
    path on this computer. Explain that it stays on their computer and TV
-   and is never uploaded anywhere. Then:
+   and isn't uploaded anywhere (unless they later opt into Phase 9). Then:
    - Check the resolution and orientation. Landscape at least 1920×1080 is
-     best. A portrait photo gets a strong crop, so offer to choose a
-     different one.
+     best. **Phone photos are often stored sideways with an EXIF rotation
+     tag** (common on Samsung): `ffprobe`/`sips` report the stored size, not
+     the upright one. Make an upright copy first (`ffmpeg -i in.jpg -q:v 1
+     upright.jpg` applies the rotation) and measure that.
+   - A portrait photo gets a strong crop, so offer to choose a different
+     one. Close-up wide-angle selfies make whatever is nearest the lens look
+     huge (legs, hands): show 2–3 crop options as mockups and let them pick.
    - **Look at the image.** Find where the people (and faces) are. Crop to
      16:9 at 1920×1080, keeping every person fully in frame, especially
      heads. Usually trim sky or feet, never faces.
@@ -235,12 +250,14 @@ Interview them, then write `glass.local.env` (copy from
    - Save both as `assets/wallpapers/my_photo.jpg` and `my_photo_blur.jpg`
      (gitignored), and set `GLASS_WALLPAPER` / `GLASS_WALLPAPER_BLUR`.
 2. **Living background.** Explain that only the background moves, and
-   subtly. The photo stays still and so do the panels. (Floating or
-   sliding panels came across as gimmicky, so don't add them.) Ask what fits
-   the photo:
+   subtly. The panels don't float or drift. (Constantly moving panels came
+   across as gimmicky, so don't add them. The only panel motion is a single
+   glide to a new spot when a slideshow changes photo, Phase 8.) Ask what
+   fits the photo:
    - **Snow** (built in)
    - **Sparkles** on shiny spots in the photo (ornaments, water, jewellery). If yes, find those spots and set `Glass.glints` plus `GLASS_PHOTO_GLINTS=true`.
-   - **Something else** that matches the scene: falling leaves, drifting clouds, fireflies, a sunset glow, gentle rain. If they pick one, implement it as a new painter in `lib/glass/glass_scene.dart`'s ambience layer, following the snow's pattern: stateless function of time, a pre-rendered sprite drawn with `drawRawAtlas`, about 30 fps, and paused when the app isn't in the foreground.
+   - **Something else** that matches the scene: falling leaves or petals, drifting clouds, fireflies, a sunset glow, gentle rain. If they pick one, implement it as a new painter in `lib/glass/glass_scene.dart`'s ambience layer, following the snow's pattern: stateless function of time, a pre-rendered sprite drawn with `drawRawAtlas`, about 30 fps, and paused when the app isn't in the foreground. This is free and private.
+   - **The photo itself moving** (real leaves swaying, grass waving): that's the paid, optional Phase 9. Mention it exists, but finish the free setup first.
    - **None.**
 3. **Greeting.** Default: "السلام عليكم" in Aref Ruqaa (bundled, OFL).
    Offer another calligraphy font (Amiri, Reem Kufi, Lateef …, all free
@@ -301,17 +318,145 @@ The panel positions are hard-coded for one photo. Recompute them for theirs:
    - prayer list (~290×450)
    - compact weather card (~222×125)
    - app rail (one column, ~114 px wide)
-4. Columns are flexible: if the people are on the left, mirror the layout.
-5. Edit `_glassLayout` in `lib/flauncher.dart` and the matching
-   `GlassScreensaver` in `lib/glass/glass_screensaver.dart` (same
-   positions, minus the app rail and status bar). Narrow the prayer-row
-   column widths if the left column gets tighter than ~285 px.
+4. Columns are flexible. There are two layouts, chosen per photo:
+   - `left` (default): clock and prayers on the left (~20–308 logical px),
+     weather and apps on the right (~724–946).
+   - `right`: the mirror image (weather/apps ~14–236, clock/prayers ~652–940).
+
+   Pick whichever leaves the people clear; it's the last field of the
+   photo's `GLASS_BACKGROUNDS` entry (format in Phase 8). With just one
+   photo, `left` needs nothing; for `right`, use a one-entry list instead of
+   `GLASS_WALLPAPER*`, e.g.
+   `GLASS_BACKGROUNDS="assets/wallpapers/my_photo.jpg|assets/wallpapers/my_photo_blur.jpg||snow|right"`.
+   Mock up both if unsure.
+5. Only if neither layout works, change the column widths and insets in
+   `GlassSideLayout` (`lib/glass/glass_scene.dart`). The home screen and the
+   screensaver both use it. Narrow the prayer-row column widths if the clock
+   column gets tighter than ~285 px.
 6. Build, install, screenshot, look. Fix overlaps, clipped or overflowing
    text (for example the prayer header) and contrast problems. If white
    text is hard to read over a bright area, raise `Glass.panelShade`.
    Repeat until it's clean, then show them the screenshot.
 
-## Phase 8: Screensaver on Fire OS
+## Phase 8: More photos as a slideshow (optional, free)
+
+Ask if they'd like several photos to rotate, e.g. one per season or
+favourite trips. It costs nothing, but each photo takes a few minutes of
+back-and-forth (crop, tone, layout check), and every photo adds ~0.5–1.5 MB
+to the app.
+
+1. For each extra photo, repeat Phase 6 step 1 (upright copy, crop to 16:9,
+   tone, blurred copy) and Phase 7's layout check, choosing `left` or
+   `right` per photo. Alternating sides between consecutive photos looks
+   nice: the panels glide across as the picture crossfades.
+2. A photo that doesn't fill 16:9 (portrait, square) either gets cropped
+   or, if cropping would cut people, has its sides extended. Extending needs
+   an AI image model (Phase 9) and is paid; offer the crop first. A
+   blurred copy of the photo filling the sides behind it is a free
+   fallback, but it looks like a fallback.
+3. Write them into `glass.local.env` (this replaces `GLASS_WALLPAPER*`).
+   Entries are separated by `;`, fields by `|`:
+   `image|blurred|video|effects|layout`
+   - `video`: leave empty unless they did Phase 9
+   - `effects`: `snow`, `glints`, joined with `+` (no commas: they can be
+     split by `--dart-define`)
+   - `layout`: `left` or `right`
+   ```
+   GLASS_BACKGROUNDS="assets/wallpapers/winter.jpg|assets/wallpapers/winter_blur.jpg||snow+glints|left;assets/wallpapers/beach.jpg|assets/wallpapers/beach_blur.jpg|||right"
+   ```
+4. Build, install, then use ⚙ → Interface → **Next background** to step
+   through every photo and screenshot each one. Check for overlaps on every
+   photo, not just the first. **Background slideshow** sets the interval (5,
+   10, 15, 30 min, every hour, or off; default 10 min).
+
+## Phase 9: Animated photos (optional, paid; be candid before starting)
+
+The photo itself comes alive: branches sway, grass waves, clouds drift,
+while the people stay pixel-for-pixel as photographed. An AI video model
+supplies the motion; the scripts in `tools/backgrounds/` lay the real photo
+back over the people on every frame. **Lead with the trade-offs and let them
+decide.** The free alternatives (Phase 6's in-app effects: snow, petals,
+leaves, fireflies) are often enough.
+
+**Tell them plainly before they choose:**
+- **It costs money.** It needs an AI video service with an account and
+  credits. Prices from ElevenLabs (via its Claude connector), November
+  2026; check current pricing, because it changes:
+  - Video, 8 s at 1080p, no audio: Google Veo 3.1 Lite ~2,400 credits
+    (roughly $0.50–0.90 depending on plan), Veo 3.1 Fast ~4,800 credits
+    (~$1–2). Seedance 2.5 looks great but was ~75,000 credits (~$15–27) for
+    10 s at 1080p; don't use it for this without a clear yes.
+  - Extending a non-16:9 photo's sides (Gemini "Nano Banana Pro", 4K):
+    ~1,800–2,300 credits (~$0.45–0.85).
+  - **Budget for retries.** Of three photos, one clip came back almost
+    motionless and had to be re-run on the pricier model; another added
+    birds nobody asked for (fixed afterwards, for free). Three animated
+    photos took ~16,700 credits in total, including the wasted run (two
+    side-extensions, four clips).
+  - A free or low tier may have a **monthly credit cap**: the run fails with
+    `quota_exceeded` until they upgrade or wait for the reset. Check the
+    balance first (`account_get_usage` on the ElevenLabs connector) and tell
+    them if the plan won't cover it.
+- **Their photos get uploaded** to that service, and through it to the
+  model provider (Google, ByteDance). Name exactly which photos, and get an
+  explicit yes for those. Don't route family photos through free "unlimited"
+  aggregators or proxies (FreeLLMAPI, Pollinations and the like): their free
+  video tiers are tiny, the models are weaker, and the privacy terms are
+  unclear.
+- **Setup they'll have to do themselves:** create the account, add
+  payment or a plan, and connect it to Claude (or tell you which service
+  they'll use). You can't sign up, pay or approve anything for them.
+- **Uploads go through them.** The ElevenLabs connector can't read files
+  from their computer: you open a file picker and they choose the file, once
+  per photo. Pickers can expire; if a node is still empty after they say
+  "uploaded", open a fresh picker. Give each upload file a clear name
+  (`beach_for_ai.jpg`) and delete stale versions so they can't pick the
+  wrong one.
+- **Time and weight:** generation takes ~1–3 min per clip, compositing a
+  few more; with the back-and-forth, plan ~15–30 min per photo. Each video
+  adds ~4–10 MB to the app, and playback uses ~50% of one TV CPU core
+  (snow uses ~30%).
+- **Tooling:** ffmpeg, Python 3 with `numpy` and `opencv-python-headless`
+  (use a venv), and macOS for `mask.swift` (Apple Vision person
+  segmentation). On Linux or Windows you'd need another person-segmentation
+  tool; that path hasn't been tested here, so say so.
+
+**If they say yes**, per photo (details in `tools/backgrounds/README.md`):
+1. **Frame it** as in Phases 6–7. If it isn't 16:9: scale it to 2160 px
+   tall, pad the sides with flat grey to 3840×2160, and have the image model
+   outpaint the grey ("replace the flat grey bars with a natural
+   continuation… keep the centre exactly as it is"). Gemini returns 5504×3072
+   (not exactly 16:9); that's fine, the scripts align by features.
+   Double-check the padded file's aspect before uploading: a squashed
+   upload wastes a paid run.
+2. **Animate it**: the 16:9 frame as **both start and end frame**, locked-off
+   camera, gentle scene-specific motion, people "completely still like a
+   photograph", negative prompt with camera movement, blinking, face
+   changes, morphing, birds, new objects. 8 s, 1080p, `generate_audio`
+   false. Show the estimate (`estimate_only`) before running.
+3. **Composite** with `tools/backgrounds/composite.py`. Its "original base"
+   is the cropped real photo without the grey padding, and the person mask
+   comes from running `mask.swift` on that same file. It aligns the real photo
+   to the clip, pastes the people back, trims letterbox bars, freezes
+   anything that only shimmers, and crossfades the last 2 s into the start.
+   Even with start = end frame, Veo doesn't land exactly back on the first
+   frame, so without the crossfade the loop jumps every 8 s.
+4. **Check before installing**, by measuring, not just eyeballing a frame:
+   - Real motion vs. shimmer: optical flow on the moving areas should be well
+     above the rocks/walls. If a clip is nearly still, a stronger prompt on
+     Veo 3.1 Fast fixed it (ask before re-running; it's paid).
+   - Look at the motion map: white = moving. Raise the thresholds (e.g.
+     `0.35 0.7`) if rocks or walls still shimmer. If the model added birds
+     to a grey sky, `FREEZE_GREY_SKY=1` removes them.
+   - The faces' area should be identical between frames.
+   - No dark seams where the real photo meets the AI-extended edge.
+5. **Install**: put `name.jpg`, `name_blur.jpg` and `name.mp4` (all written
+   by the script) in `assets/wallpapers/`, set the entry's `video` field,
+   rebuild, step to it with **Next background**, take two screenshots a
+   second apart and confirm the scenery changed while the people didn't.
+   Send them the clip to look at.
+
+## Phase 10: Screensaver on Fire OS
 
 - **Fire OS 8.1+** ignores `screensaver_components`. Its framework always
   hands the screensaver to Amazon's Ambient Experience
@@ -334,32 +479,34 @@ The panel positions are hard-coded for one photo. Recompute them for theirs:
 - On older Fire OS and stock Android TV, a real system screensaver is
   possible. Mention it as an option, but the built-in one works everywhere.
 
-## Phase 9: Check it's smooth
+## Phase 11: Check it's smooth
 
 - Frame pacing:
   `dumpsys SurfaceFlinger --latency "SurfaceView - com.leanbitlab.ltvL.glass/com.leanbitlab.ltvL.MainActivity#0"`.
   Filter out the `9223372036854775807` rows. Target a steady ~30 fps with
   almost no gaps over 50 ms.
 - CPU: `top -b -n 3 -d 2 | grep ltvL`. About 30% of one core on a budget
-  TV chip is normal with snow on.
+  TV chip is normal with snow on, ~50% while an animated photo plays
+  (decoding is done by the TV's hardware video decoder).
 - If it's heavy: reduce the flake count, or confirm only the ambience
   layer repaints. The photo and panels should be cached, with no
   `BackdropFilter` in the per-frame path.
 
-## Phase 10: Wrap up
+## Phase 12: Wrap up
 
 Give them a short summary:
 
 - what was turned off, and what was kept
 - the home screen they now have, with a final screenshot
 - where `restore.sh` is and how to run it to undo everything
-- how to change the city, screensaver delay and animation later (⚙ → Interface)
+- how to change the city, screensaver delay, animation and slideshow interval later (⚙ → Interface)
+- if they did Phase 9: what it cost, and that the clips and photos stay in gitignored `assets/wallpapers/`
 - how to rebuild after changing `glass.local.env` (`./build_tv.sh` and `adb install -r …`)
 - a reminder that Fire OS may re-enable apps, plus the re-check command
 
 If they want to publish their own fork, check that `glass.local.env`, their
-photos, the TV's IP address and any saved mosque pages are gitignored before
-pushing.
+photos and videos, the TV's IP address and any saved mosque pages are
+gitignored before pushing.
 
 ---
 
@@ -375,6 +522,12 @@ pushing.
 | Screensaver text is yellow and double-underlined | The page has no `Material` ancestor; wrap it in `Material`. |
 | ffmpeg edits look washed out | Colour-range conversion. Process in `rgb24`/PNG and export JPEG with `-pix_fmt yuvj420p`. |
 | Third-party screensaver never starts (Fire OS 8.1+) | Ambient Experience owns it. Use the built-in idle screensaver. |
-| Screen turns black at 5 min instead of the screensaver | `screen_off_timeout` beat it. Raise it (Phase 8). |
+| Screen turns black at 5 min instead of the screensaver | `screen_off_timeout` beat it. Raise it (Phase 10). |
 | Reading text in TV UIs | `uiautomator dump` and read `content-desc`; drive with `input keyevent` (DPAD_*, ENTER, BACK, HOME). |
 | Glass panels stutter | Don't re-blur every frame. Panels paint a pre-blurred copy of the still photo aligned to the screen. |
+| Photo looks squashed or the size is "wrong" | EXIF rotation. Make an upright copy with ffmpeg first and measure that. |
+| Video clip has thin black lines at top and bottom | The model letterboxed it. `composite.py` trims them. |
+| Animated loop jumps every 8 s | The model didn't return exactly to the first frame. Use the crossfade in `composite.py`. |
+| Rocks or walls "boil" in the clip | AI re-texturing, not motion. Freeze non-moving areas (`composite.py` thresholds). |
+| Paid run refused with `quota_exceeded` | Monthly credit cap. They upgrade or wait for the reset; nothing was charged. |
+| Uploaded file never shows up in the flow | The picker expired. Open a new one and check the node has an asset before running. |
